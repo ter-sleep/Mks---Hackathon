@@ -63,6 +63,13 @@ warga login sebagai petugas.
 3. Jika masih ditolak, periksa metrik permintaan **App Check** untuk Firestore
    serta konfigurasi reCAPTCHA/domain yang digunakan, termasuk pengembangan
    lokal. Jangan membagikan token debug atau menonaktifkan perlindungan.
+   Untuk `localhost`, pertahankan `VITE_RECAPTCHA_SITE_KEY` dan tambahkan
+   `VITE_APPCHECK_DEBUG=true` di `.env.local`. Restart `npm run dev`, buka
+   aplikasinya, lalu picu permintaan Firebase, misalnya dengan membuka Peta
+   Warga. Daftarkan token dari Console browser di **App Check > Apps >
+   Manage debug tokens** untuk Web App yang sama. Jangan masukkan token ke
+   kode atau `.env`. Cabut token saat tidak lagi digunakan. Mode ini hanya
+   aktif pada alamat loopback di server pengembangan.
 4. Muat ulang aplikasi dan kirim sekali lagi. Hanya layar sukses dengan nomor
    tiket yang menandakan laporan tersimpan. Foto dan isian tidak dihapus saat gagal.
 

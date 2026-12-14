@@ -39,6 +39,10 @@ export function getFirebaseApp() {
 function initializeAppCheckIfConfigured(app: ReturnType<typeof initializeApp>) {
   const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
   if (!siteKey || appCheckInitialized) return;
+  if (import.meta.env.DEV && import.meta.env.VITE_APPCHECK_DEBUG === "true" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    Object.assign(self, { FIREBASE_APPCHECK_DEBUG_TOKEN: true });
+  }
   initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider(siteKey),
     isTokenAutoRefreshEnabled: true,
