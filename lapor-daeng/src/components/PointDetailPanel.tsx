@@ -411,6 +411,7 @@ export function PointDetailPanel({
             <Textarea
               id={`notes-${point.id}`}
               rows={3}
+              className="resize-none"
               value={notesDraft}
               onChange={(e) => setNotesDraft(e.target.value)}
               placeholder="Tulis arahan lapangan, kebutuhan armada, atau hasil pengecekan..."
@@ -428,11 +429,12 @@ export function PointDetailPanel({
             </div>
 
             <div className="mt-4 border-t border-[#0B3A5B]/15 pt-3.5">
-              <h4 className="mb-2.5 flex items-center gap-1.5 text-sm font-bold text-[#0B3A5B]">
+              <h4 id="status-history-title" className="mb-2.5 flex items-center gap-1.5 text-sm font-bold text-[#0B3A5B]">
                 <Clock className="h-4 w-4 text-[#1A8A7E]" />
                 Riwayat Status
               </h4>
-              <ol className="relative ml-2 space-y-3 border-l-2 border-[#DCEAE5] pl-4">
+              <div role="region" aria-labelledby="status-history-title" tabIndex={0} className="h-32 overflow-y-auto pr-2">
+                <ol className="relative ml-2 space-y-3 border-l-2 border-[#DCEAE5] pl-4">
                 {point.statusHistory.map((item) => (
                   <li key={item.id} className="relative text-xs">
                     <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#1A8A7E] ring-1 ring-[#0B3A5B]/30" />
@@ -452,17 +454,18 @@ export function PointDetailPanel({
                     </p>
                   </li>
                 ))}
-              </ol>
+                </ol>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Kolom Kanan: Galeri foto + Daftar laporan digabung + Analisis AI */}
-        <div className="space-y-4 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           {/* Galeri Foto */}
           <div className="rounded-2xl border border-[#0B3A5B]/20 bg-[#EEF3F6]/60 p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h4 className="flex items-center gap-1.5 text-sm font-bold text-[#0B3A5B]">
+              <h4 id="report-gallery-title" className="flex items-center gap-1.5 text-sm font-bold text-[#0B3A5B]">
                 <Camera className="h-4 w-4 text-[#1A8A7E]" />
                 Galeri Foto Laporan ({point.reports.length})
               </h4>
@@ -470,7 +473,12 @@ export function PointDetailPanel({
                 Data pelapor hanya untuk petugas
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div
+              role="region"
+              aria-labelledby="report-gallery-title"
+              tabIndex={0}
+              className="grid h-44 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto p-1 sm:grid-cols-3"
+            >
               {point.reports.map((rep, idx) => (
                 <button
                   key={rep.id}
@@ -510,7 +518,7 @@ export function PointDetailPanel({
           {/* Daftar laporan yang digabung & hasil Analisis AI per laporan */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-[#0B3A5B]">
+              <h4 id="merged-reports-title" className="text-sm font-bold text-[#0B3A5B]">
                 Daftar Laporan yang Digabung & Hasil Analisis AI
               </h4>
               <span className="text-[11px] italic text-[#5B6B7B]">
@@ -518,10 +526,11 @@ export function PointDetailPanel({
               </span>
             </div>
 
+            <div role="region" aria-labelledby="merged-reports-title" tabIndex={0} className="h-72 space-y-3 overflow-y-auto p-1">
             {point.reports.map((rep) => (
               <div
                 key={rep.id}
-                className="rounded-2xl border border-[#0B3A5B]/25 bg-white p-3.5 shadow-2xs"
+                className="rounded-2xl border border-[#0B3A5B]/25 bg-white p-3.5 wrap-anywhere shadow-2xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0B3A5B]/10 pb-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -563,7 +572,7 @@ export function PointDetailPanel({
                 {/* Kotak hasil Analisis AI per laporan */}
                 <div className="mt-3 rounded-xl border border-[#0B3A5B]/15 bg-[#EEF3F6] p-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 font-bold text-[#0B3A5B]">
+                    <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#0B3A5B]">
                       <Sparkles className="h-3.5 w-3.5 text-[#1A8A7E]" />
                       <span>Analisis AI</span>
                       <Badge variant="default">{rep.aiAnalysis.category}</Badge>
@@ -597,6 +606,7 @@ export function PointDetailPanel({
                 </div>
               </div>
             ))}
+            </div>
           </div>
         </div>
       </CardContent>

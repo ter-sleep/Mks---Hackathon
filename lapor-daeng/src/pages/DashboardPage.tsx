@@ -399,7 +399,7 @@ export function DashboardPage() {
               </div>
 
               {/* Kanan ±55% (7/12 kolom): Tabel Titik | Skor | Alasan */}
-              <div className="flex flex-col lg:col-span-7">
+              <div className="flex h-[400px] min-w-0 flex-col lg:col-span-7 lg:h-[470px]">
                 {filteredIssues.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#0B3A5B]/30 bg-[#EEF3F6]/60 p-8 text-center">
                     <FilterX className="h-10 w-10 text-[#5B6B7B]" />
@@ -422,9 +422,14 @@ export function DashboardPage() {
                   </div>
                 ) : (
                   <>
-                    <div className="overflow-x-auto rounded-xl border-2 border-[#0B3A5B]">
+                    <div
+                      role="region"
+                      aria-label="Tabel prioritas laporan"
+                      tabIndex={0}
+                      className="min-h-0 flex-1 overflow-auto rounded-xl border-2 border-[#0B3A5B] focus-visible:outline focus-visible:outline-[#1A8A7E]"
+                    >
                       <table className="w-full border-collapse text-left text-sm">
-                        <thead>
+                        <thead className="sticky top-0 z-10">
                           <tr className="bg-[#0B3A5B] text-white">
                             <th className="px-3.5 py-3 font-bold">Titik</th>
                             <th className="px-3.5 py-3 font-bold">
@@ -529,7 +534,7 @@ export function DashboardPage() {
                       </table>
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B6B7B]">
+                    <div className="mt-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-[#5B6B7B]">
                       <span>Tombol: lihat foto, verifikasi, ubah status</span>
                       <span>
                         Klik baris atau lingkaran peta untuk membuka rincian

@@ -45,7 +45,7 @@ export function DashboardMap({
   const selectedPoint = points.find((p) => p.id === selectedId);
 
   return (
-    <div className="relative h-[400px] w-full overflow-hidden rounded-xl border-2 border-[#0B3A5B] bg-[#DCEAE5] lg:h-[470px]">
+    <div className="relative isolate h-[400px] w-full overflow-hidden rounded-xl border-2 border-[#0B3A5B] bg-[#DCEAE5] lg:h-[470px]">
       <MapContainer
         center={MAKASSAR_CENTER}
         zoom={MAKASSAR_ZOOM}
