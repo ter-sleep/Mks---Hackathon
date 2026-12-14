@@ -36,7 +36,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import {
   cn,
-  formatConfidenceLabel,
   getComponentContribution,
   getPriorityMeta,
 } from "@/lib/utils";
@@ -497,12 +496,6 @@ export function PointDetailPanel({
                   <p className="mt-1.5 text-[#0B3A5B]">
                     <span className="font-semibold">Temuan visual: </span>
                     {rep.aiAnalysis.visualFinding}
-                  </p>
-                  <p className="mt-0.5 text-[#5B6B7B]">
-                    Tingkat keyakinan:{" "}
-                    <span className="font-semibold text-[#0B3A5B]">
-                      {formatConfidenceLabel(rep.aiAnalysis.confidence)}
-                    </span>
                   </p>
                 </div>
               </div>

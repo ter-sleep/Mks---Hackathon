@@ -79,7 +79,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Saluran tampak tersumbat sampah plastik dan genangan keruh",
-          confidence: 0.91,
           isUncertain: false,
         },
       },
@@ -95,7 +94,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Terlihat genangan di tepi aspal di sekitar mulut got",
-          confidence: 0.84,
           isUncertain: false,
         },
       },
@@ -110,7 +108,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Objek kurang jelas karena pencahayaan minim",
-          confidence: 0.42,
           isUncertain: true,
         },
       },
@@ -126,7 +123,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Saluran tampak tersumbat sampah rumah tangga",
-          confidence: 0.89,
           isUncertain: false,
         },
       },
@@ -181,7 +177,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Tumpukan kantong sampah meluber dari wadah penampungan",
-          confidence: 0.93,
           isUncertain: false,
         },
       },
@@ -197,7 +192,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Akumulasi sampah padat di tepi trotoar",
-          confidence: 0.87,
           isUncertain: false,
         },
       },
@@ -252,7 +246,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Genangan tipis di tepi jalan dekat penutup saluran",
-          confidence: 0.72,
           isUncertain: false,
         },
       },
@@ -320,7 +313,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Tumpukan sampah campuran di sisi jalan raya",
-          confidence: 0.94,
           isUncertain: false,
         },
       },
@@ -374,7 +366,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Saluran tampak tersumbat sampah dan air menggenang",
-          confidence: 0.86,
           isUncertain: false,
         },
       },
@@ -435,7 +426,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Genangan tampak menutupi akses tepi jalan",
-          confidence: 0.79,
           isUncertain: false,
         },
       },
@@ -489,7 +479,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Tumpukan sampah plastik di sudut jalan permukiman",
-          confidence: 0.88,
           isUncertain: false,
         },
       },
@@ -543,7 +532,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Penumpukan sampah kemasan minuman di sekitar wadah",
-          confidence: 0.78,
           isUncertain: false,
         },
       },
@@ -611,7 +599,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Material padat menyumbat sebagian bukaan saluran",
-          confidence: 0.81,
           isUncertain: false,
         },
       },

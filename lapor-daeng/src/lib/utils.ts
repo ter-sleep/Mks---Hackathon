@@ -87,10 +87,3 @@ export function getPriorityMeta(score: number): PriorityMeta {
     badgeClass: "bg-[#E6F4F2] text-[#11635A] border-[#1A8A7E]/40",
   };
 }
-
-export function formatConfidenceLabel(confidence: number): string {
-  const pct = Math.round(confidence * 100);
-  if (pct >= 75) return `${pct}% (Tinggi)`;
-  if (pct >= 55) return `${pct}% (Sedang)`;
-  return `${pct}% (Rendah)`;
-}

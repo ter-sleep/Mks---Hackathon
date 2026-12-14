@@ -58,56 +58,9 @@ function formatNowWita(): string {
 }
 
 function generateSimulatedAiAnalysis(input: NewReportInput): AIAnalysis {
-  const descLower = input.description.toLowerCase();
-  const nameLower = input.photoName.toLowerCase();
-
-  // Simulasikan kondisi tidak pasti jika gambar minim cahaya/kabur atau kategori Lainnya
-  const looksUnclear =
-    nameLower.includes("kabur") ||
-    nameLower.includes("gelap") ||
-    nameLower.includes("blur") ||
-    descLower.includes("kurang jelas") ||
-    descLower.includes("gelap") ||
-    (input.category === "Lainnya" && input.description.trim().length < 15);
-
-  if (looksUnclear) {
-    return {
-      category: input.category,
-      visualFinding:
-        "Detail visual di foto kurang tajam untuk dipastikan secara otomatis",
-      confidence: 0.44,
-      isUncertain: true,
-    };
-  }
-
-  if (input.category === "Drainase") {
-    const hasPlasticHint =
-      descLower.includes("sampah") || descLower.includes("plastik");
-    return {
-      category: "Drainase",
-      visualFinding: hasPlasticHint
-        ? "Saluran tampak tersumbat sampah dengan genangan di tepi jalan"
-        : "Mulut saluran drainase tampak terhambat material dan terdapat genangan",
-      confidence: 0.87,
-      isUncertain: false,
-    };
-  }
-
-  if (input.category === "Sampah") {
-    return {
-      category: "Sampah",
-      visualFinding:
-        "Tampak tumpukan sampah rumah tangga di ruang terbuka tepi jalan",
-      confidence: 0.89,
-      isUncertain: false,
-    };
-  }
-
   return {
-    category: "Lainnya",
-    visualFinding:
-      "Terlihat gangguan kebersihan/lingkungan di area jalan, perlu peninjauan petugas",
-    confidence: 0.51,
+    category: input.category,
+    visualFinding: "Foto belum diperiksa. Menunggu verifikasi petugas.",
     isUncertain: true,
   };
 }
@@ -323,16 +276,14 @@ export function ResilienceProvider({
       daysOpen: 0,
       verifiedByOfficer: false,
       components: {
-        severity: aiAnalysis.isUncertain ? 0.35 : 0.55,
+        severity: 0,
         reporters: 0.2,
         recurring: 0.0,
         age: 0.2,
         publicFacility: 0.5,
       },
       componentReasons: {
-        severity: aiAnalysis.isUncertain
-          ? "Menunggu verifikasi petugas (AI kurang yakin)"
-          : "Indikasi awal dari visual foto warga",
+        severity: "Menunggu verifikasi petugas",
         reporters: "1 pelapor warga (laporan baru)",
         recurring: "Belum tercatat sebagai titik kambuh",
         age: "Baru dilaporkan hari ini (< 1 hari)",

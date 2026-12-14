@@ -29,7 +29,6 @@ export interface ComponentReasons {
 export interface AIAnalysis {
   category: IssueCategory;
   visualFinding: string;
-  confidence: number; // 0 to 1
   isUncertain: boolean;
   correctedByOfficer?: boolean;
 }

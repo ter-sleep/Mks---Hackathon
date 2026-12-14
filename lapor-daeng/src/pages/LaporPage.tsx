@@ -31,55 +31,9 @@ import { useToast } from "@/components/ui/toast";
 import { SubmitReportResult, useResilience } from "@/context/ResilienceContext";
 import { MAKASSAR_CENTER } from "@/data/mockIssues";
 import { MOCK_PHOTOS } from "@/data/mockPhotos";
-import { cn, formatConfidenceLabel } from "@/lib/utils";
+import { isMakassarLocation } from "@/lib/makassar";
+import { cn } from "@/lib/utils";
 import type { IssueCategory } from "@/types/resilience";
-
-function inferMakassarLocation(coords: [number, number]): {
-  address: string;
-  district: string;
-} {
-  const [lat, lng] = coords;
-  if (lat > -5.125 && lng > 119.47) {
-    return {
-      address: "Sekitar Jl. Perintis Kemerdekaan, Daya",
-      district: "Biringkanaya",
-    };
-  }
-  if (lng > 119.465 && lat <= -5.145) {
-    return {
-      address: "Sekitar Jl. Antang Raya",
-      district: "Manggala",
-    };
-  }
-  if (lat < -5.168 && lng < 119.44) {
-    return {
-      address: "Sekitar Jl. Sultan Alauddin",
-      district: "Tamalate",
-    };
-  }
-  if (lat < -5.158 && lng >= 119.44) {
-    return {
-      address: "Sekitar Jl. Hertasning / Rappocini",
-      district: "Rappocini",
-    };
-  }
-  if (lng < 119.42 && lat > -5.148) {
-    return {
-      address: "Sekitar Jl. Pasar Terong / Ujung Pandang",
-      district: "Makassar",
-    };
-  }
-  if (lng < 119.42 && lat <= -5.148) {
-    return {
-      address: "Sekitar Jl. Cendrawasih",
-      district: "Mariso",
-    };
-  }
-  return {
-    address: "Sekitar Jl. Pengayoman, Panakkukang",
-    district: "Panakkukang",
-  };
-}
 
 export function LaporPage() {
   const { submitCitizenReport } = useResilience();
@@ -91,14 +45,13 @@ export function LaporPage() {
   const [description, setDescription] = useState<string>("");
   const [coords, setCoords] = useState<[number, number] | null>(null);
   const [address, setAddress] = useState<string>("");
-  const [district, setDistrict] = useState<string>("");
   const [category, setCategory] = useState<IssueCategory | null>(null);
 
   const [formError, setFormError] = useState<string>("");
   const [isLocating, setIsLocating] = useState<boolean>(false);
   const [mapModalOpen, setMapModalOpen] = useState<boolean>(false);
-  const [draftCoords, setDraftCoords] =
-    useState<[number, number]>(MAKASSAR_CENTER);
+  const [draftCoords, setDraftCoords] = useState<[number, number] | null>(null);
+  const [locationMessage, setLocationMessage] = useState("");
 
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [submittedResult, setSubmittedResult] =
@@ -136,64 +89,64 @@ export function LaporPage() {
   };
 
   const applyLocation = (nextCoords: [number, number], sourceLabel: string) => {
-    const info = inferMakassarLocation(nextCoords);
     setCoords(nextCoords);
-    setAddress(info.address);
-    setDistrict(info.district);
+    setAddress(sourceLabel);
     setFormError("");
+    setLocationMessage("");
     showToast({
       title: "Lokasi dipilih",
-      description: `${info.address} (${info.district}) via ${sourceLabel}.`,
+      description: sourceLabel,
       variant: "info",
     });
+  };
+
+  const handleOpenMapModal = (message = "") => {
+    setDraftCoords(coords);
+    setLocationMessage(message);
+    setMapModalOpen(true);
   };
 
   const handleUseGps = () => {
     setIsLocating(true);
     setFormError("");
 
-    const fallbackSimulasiGps = () => {
-      // Simulasi titik di Jl. Pengayoman agar mudah diuji penggabungan klaster
-      const simCoords: [number, number] = [-5.1544, 119.4421];
-      setTimeout(() => {
-        setIsLocating(false);
-        applyLocation(simCoords, "GPS Simulasi Makassar");
-      }, 450);
+    const useManualLocation = (message: string) => {
+      setIsLocating(false);
+      handleOpenMapModal(message);
     };
 
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = Number(pos.coords.latitude.toFixed(5));
-          const lng = Number(pos.coords.longitude.toFixed(5));
-          // Jika perangkat berada di luar Makassar saat demo, gunakan simulasi area Makassar
-          const inMakassarBox =
-            lat > -5.25 && lat < -5.05 && lng > 119.35 && lng < 119.56;
-          setIsLocating(false);
-          if (inMakassarBox) {
-            applyLocation([lat, lng], "GPS Perangkat");
-          } else {
-            applyLocation([-5.1544, 119.4421], "GPS Simulasi Makassar");
-          }
-        },
-        () => {
-          fallbackSimulasiGps();
-        },
-        { timeout: 1500 }
-      );
-    } else {
-      fallbackSimulasiGps();
+    if (!navigator.geolocation) {
+      useManualLocation("GPS tidak tersedia. Pilih lokasi kejadian di peta.");
+      return;
     }
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords: { latitude, longitude } }) => {
+        const nextCoords: [number, number] = [latitude, longitude];
+        if (!isMakassarLocation(nextCoords)) {
+          useManualLocation("GPS berada di luar Kota Makassar. Pilih lokasi kejadian di peta.");
+          return;
+        }
+        setIsLocating(false);
+        applyLocation(nextCoords, "Titik GPS perangkat");
+      },
+      (error) => {
+        useManualLocation(
+          error.code === error.PERMISSION_DENIED
+            ? "Izin GPS ditolak. Pilih lokasi kejadian di peta."
+            : "GPS gagal menentukan lokasi. Pilih lokasi kejadian di peta."
+        );
+      },
+      { timeout: 8000, enableHighAccuracy: true }
+    );
   };
 
-  const handleOpenMapModal = () => {
-    setDraftCoords(coords ?? [-5.1542, 119.4418]);
-    setMapModalOpen(true);
-  };
+  const canConfirmMapLocation = draftCoords !== null && isMakassarLocation(draftCoords);
 
   const handleConfirmMapLocation = () => {
+    if (!draftCoords || !canConfirmMapLocation) return;
     setMapModalOpen(false);
-    applyLocation(draftCoords, "Pin Peta");
+    applyLocation(draftCoords, "Titik pilihan di peta");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -227,7 +180,7 @@ export function LaporPage() {
         description,
         coords,
         address,
-        district,
+        district: "Belum ditentukan",
         category,
       });
       setIsAnalyzing(false);
@@ -248,7 +201,7 @@ export function LaporPage() {
     setDescription("");
     setCoords(null);
     setAddress("");
-    setDistrict("");
+    setLocationMessage("");
     setCategory(null);
     setFormError("");
     setSubmittedResult(null);
@@ -339,7 +292,7 @@ export function LaporPage() {
 
               <dl className="space-y-2 text-xs">
                 <div className="flex items-center justify-between border-b border-[#0B3A5B]/10 pb-1.5">
-                  <dt className="text-[#5B6B7B]">Kategori terdeteksi</dt>
+                  <dt className="text-[#5B6B7B]">Kategori</dt>
                   <dd className="font-bold text-[#0B3A5B]">
                     {submittedResult.aiAnalysis.category}
                   </dd>
@@ -348,14 +301,6 @@ export function LaporPage() {
                   <dt className="text-[#5B6B7B]">Temuan visual</dt>
                   <dd className="mt-0.5 font-medium text-[#0B3A5B]">
                     {submittedResult.aiAnalysis.visualFinding}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-[#5B6B7B]">Tingkat keyakinan</dt>
-                  <dd className="font-bold text-[#0B3A5B]">
-                    {formatConfidenceLabel(
-                      submittedResult.aiAnalysis.confidence
-                    )}
                   </dd>
                 </div>
               </dl>
@@ -555,7 +500,8 @@ export function LaporPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={handleOpenMapModal}
+                  onClick={() => handleOpenMapModal()}
+                  disabled={isLocating}
                   className="h-10 justify-center bg-white text-xs"
                 >
                   <MapPin className="h-4 w-4 text-[#C0392B]" />
@@ -569,7 +515,7 @@ export function LaporPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-[#0B3A5B]">{address}</p>
                     <p className="text-[#5B6B7B]">
-                      Kec. {district} • {coords[0].toFixed(5)},{" "}
+                      {coords[0].toFixed(5)},{" "}
                       {coords[1].toFixed(5)}
                     </p>
                   </div>
@@ -643,7 +589,7 @@ export function LaporPage() {
             </div>
 
             {/* Tombol besar teal penuh lebar */}
-            <Button type="submit" size="lg" className="w-full text-base">
+            <Button type="submit" size="lg" disabled={isLocating} className="w-full text-base">
               Kirim laporan
             </Button>
 
@@ -665,25 +611,24 @@ export function LaporPage() {
           <DialogHeader>
             <DialogTitle>Pilih Lokasi di Peta Makassar</DialogTitle>
             <DialogDescription>
-              Geser pin merah atau ketuk titik mana saja di peta untuk menentukan
-              lokasi kejadian.
+              Ketuk lokasi kejadian di Kota Makassar atau geser pin merah.
             </DialogDescription>
           </DialogHeader>
 
-          <MiniPickerMap coords={draftCoords} onChangeCoords={setDraftCoords} />
+          {locationMessage && <p role="status" className="text-sm">{locationMessage}</p>}
+          <MiniPickerMap
+            center={coords ?? MAKASSAR_CENTER}
+            coords={draftCoords}
+            onChangeCoords={setDraftCoords}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#EEF3F6] px-3 py-2 text-xs">
-            <div>
-              <span className="font-semibold text-[#0B3A5B]">
-                Perkiraan area:{" "}
-              </span>
-              <span className="text-[#5B6B7B]">
-                {inferMakassarLocation(draftCoords).address} (Kec.{" "}
-                {inferMakassarLocation(draftCoords).district})
-              </span>
-            </div>
-            <span className="font-mono font-semibold text-[#0B3A5B]">
-              {draftCoords[0].toFixed(5)}, {draftCoords[1].toFixed(5)}
+            <span aria-live="polite">
+              {!draftCoords
+                ? "Belum ada pin yang dipilih."
+                : canConfirmMapLocation
+                  ? `${draftCoords[0].toFixed(5)}, ${draftCoords[1].toFixed(5)}`
+                  : "Titik berada di luar Kota Makassar."}
             </span>
           </div>
 
@@ -695,7 +640,7 @@ export function LaporPage() {
             >
               Batal
             </Button>
-            <Button type="button" onClick={handleConfirmMapLocation}>
+            <Button type="button" disabled={!canConfirmMapLocation} onClick={handleConfirmMapLocation}>
               Gunakan titik ini
             </Button>
           </DialogFooter>
