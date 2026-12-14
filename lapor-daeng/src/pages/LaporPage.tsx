@@ -260,17 +260,15 @@ export function LaporPage() {
         </p>
       </div>
 
-      {/* Kartu bingkai ponsel maks ±420px */}
       <section
-        aria-label="Formulir Lapor Ponsel"
-        className="w-full max-w-[420px] rounded-[30px] border-[3px] border-[#0B3A5B] bg-white p-4 shadow-[0_14px_36px_rgba(11,58,91,0.12)] sm:p-5"
+        aria-label="Formulir laporan"
+        className="w-full max-w-3xl rounded-2xl border border-[#0B3A5B]/20 bg-white p-4 shadow-sm sm:p-6 md:p-7"
       >
-        {/* Top bar gaya ponsel */}
         <div className="mb-4 flex items-center justify-between border-b border-[#0B3A5B]/15 pb-3">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#1A8A7E]" />
             <h2 className="font-serif text-base font-bold text-[#0B3A5B]">
-              Lapor (ponsel)
+              Formulir laporan
             </h2>
           </div>
           <Badge variant={isDemoMode ? "simulasi" : "teal"}>
@@ -280,7 +278,7 @@ export function LaporPage() {
 
         {/* Loading skeleton saat proses analisis AI */}
         {isAnalyzing ? (
-          <div className="space-y-4 py-4" aria-live="polite">
+          <div className="mx-auto max-w-xl space-y-4 py-4" aria-live="polite">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0B3A5B]">
               <Sparkles className="h-4 w-4 animate-spin text-[#1A8A7E]" />
               <span>Menyimpan tiket & menjalankan Analisis AI...</span>
@@ -291,7 +289,7 @@ export function LaporPage() {
           </div>
         ) : submittedResult ? (
           /* Layar sukses setelah kirim */
-          <div className="space-y-4" aria-live="polite">
+          <div className="mx-auto max-w-xl space-y-4" aria-live="polite">
             <div className="rounded-2xl border-2 border-[#1A8A7E] bg-[#E6F4F2] p-4 text-center">
               <CheckCircle2 className="mx-auto h-10 w-10 text-[#1A8A7E]" />
               <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-[#11635A]">
@@ -369,11 +367,11 @@ export function LaporPage() {
           </div>
         ) : (
           /* Formulir berurutan dalam kotak #EEF3F6 */
-          <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+          <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {formError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-[#C0392B]/50 bg-[#FDECEA] p-3 text-xs font-medium text-[#96281B]"
+                className="flex items-start gap-2 rounded-xl border border-[#C0392B]/50 bg-[#FDECEA] p-3 text-xs font-medium text-[#96281B] md:col-span-2"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{formError}</span>
@@ -381,7 +379,7 @@ export function LaporPage() {
             )}
 
             {/* 1. Unggah foto */}
-            <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
+            <div className="min-w-0 rounded-2xl bg-[#EEF3F6] p-3.5">
               <div className="mb-2 flex items-center justify-between">
                 <label className="text-xs font-bold uppercase tracking-wide text-[#0B3A5B]">
                   1. Foto Laporan <span className="text-[#C0392B]">*</span>
@@ -512,7 +510,7 @@ export function LaporPage() {
             </div>
 
             {/* 2. Deskripsi singkat */}
-            <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
+            <div className="min-w-0 rounded-2xl bg-[#EEF3F6] p-3.5">
               <div className="mb-1.5 flex items-center justify-between">
                 <label
                   htmlFor="deskripsi-laporan"
@@ -536,7 +534,7 @@ export function LaporPage() {
             </div>
 
             {/* 3. Lokasi */}
-            <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
+            <div className="min-w-0 rounded-2xl bg-[#EEF3F6] p-3.5">
               <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#0B3A5B]">
                 3. Lokasi Kejadian <span className="text-[#C0392B]">*</span>
               </label>
@@ -547,7 +545,7 @@ export function LaporPage() {
                   size="sm"
                   onClick={handleUseGps}
                   disabled={isLocating}
-                  className="h-10 justify-center bg-white text-xs"
+                  className="h-auto min-h-10 justify-center whitespace-normal bg-white text-xs"
                 >
                   <Compass className="h-4 w-4 text-[#1A8A7E]" />
                   {isLocating ? "Mencari GPS..." : "Gunakan lokasi GPS saya"}
@@ -558,7 +556,7 @@ export function LaporPage() {
                   size="sm"
                   onClick={() => handleOpenMapModal()}
                   disabled={isLocating}
-                  className="h-10 justify-center bg-white text-xs"
+                  className="h-auto min-h-10 justify-center whitespace-normal bg-white text-xs"
                 >
                   <MapPin className="h-4 w-4 text-[#C0392B]" />
                   Pilih di peta
@@ -584,7 +582,7 @@ export function LaporPage() {
             </div>
 
             {/* 4. Kategori */}
-            <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
+            <div className="min-w-0 rounded-2xl bg-[#EEF3F6] p-3.5">
               <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#0B3A5B]">
                 4. Kategori Masalah <span className="text-[#C0392B]">*</span>
               </label>
@@ -645,7 +643,7 @@ export function LaporPage() {
             </div>
 
             {!isDemoMode && (
-              <label className="flex items-start gap-2 rounded-xl border border-[#0B3A5B]/20 bg-white p-3 text-xs leading-relaxed text-[#5B6B7B]">
+              <label className="flex items-start gap-2 rounded-xl border border-[#0B3A5B]/20 bg-white p-3 text-xs leading-relaxed text-[#5B6B7B] md:col-span-2">
                 <input
                   type="checkbox"
                   checked={aiPrivacyConsent}
@@ -662,12 +660,12 @@ export function LaporPage() {
             )}
 
             {/* Tombol besar teal penuh lebar */}
-            <Button type="submit" size="lg" disabled={isLocating || isPhotoProcessing} className="w-full text-base">
+            <Button type="submit" size="lg" disabled={isLocating || isPhotoProcessing} className="w-full text-base md:col-span-2">
               Kirim laporan
             </Button>
 
             {/* Catatan privasi kecil */}
-            <p className="flex items-start justify-center gap-1.5 pt-1 text-center text-[11px] leading-snug text-[#5B6B7B]">
+            <p className="flex items-start justify-center gap-1.5 pt-1 text-center text-[11px] leading-snug text-[#5B6B7B] md:col-span-2">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B3A5B]" />
               <span>
                 {isDemoMode
