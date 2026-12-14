@@ -32,12 +32,15 @@ import { SubmitReportResult, useResilience } from "@/context/ResilienceContext";
 import { MAKASSAR_CENTER } from "@/data/mockIssues";
 import { MOCK_PHOTOS } from "@/data/mockPhotos";
 import { analyzePhoto, uncertainAnalysis } from "@/lib/analysis";
+import { isFirebaseConfigured } from "@/lib/firebase";
 import { isMakassarLocation } from "@/lib/makassar";
+import { compressPhoto } from "@/lib/photo";
 import { cn } from "@/lib/utils";
 import type { IssueCategory } from "@/types/resilience";
 
 export function LaporPage() {
   const { submitCitizenReport } = useResilience();
+  const isDemoMode = !isFirebaseConfigured();
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -47,6 +50,7 @@ export function LaporPage() {
   const [coords, setCoords] = useState<[number, number] | null>(null);
   const [address, setAddress] = useState<string>("");
   const [category, setCategory] = useState<IssueCategory | null>(null);
+  const [aiPrivacyConsent, setAiPrivacyConsent] = useState(false);
 
   const [formError, setFormError] = useState<string>("");
   const [isLocating, setIsLocating] = useState<boolean>(false);
@@ -58,22 +62,24 @@ export function LaporPage() {
   const [submittedResult, setSubmittedResult] =
     useState<SubmitReportResult | null>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setFormError("Mohon unggah berkas foto (JPG, PNG, atau WEBP).");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setPhotoUrl(reader.result);
-        setPhotoName(file.name);
-        setFormError("");
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      setPhotoUrl(await compressPhoto(file));
+      setPhotoName(file.name);
+      setFormError("");
+    } catch (reason) {
+      setPhotoUrl("");
+      setPhotoName("");
+      setFormError(
+        reason instanceof Error ? reason.message : "Foto tidak dapat diproses."
+      );
+    }
   };
 
   const handleSelectSamplePhoto = (
@@ -170,6 +176,10 @@ export function LaporPage() {
       );
       return;
     }
+    if (!isDemoMode && !aiPrivacyConsent) {
+      setFormError("Setujui pengiriman foto ke Gemini sebelum mengirim laporan.");
+      return;
+    }
 
     setFormError("");
     setIsAnalyzing(true);
@@ -178,7 +188,7 @@ export function LaporPage() {
       const aiAnalysis = photoUrl.startsWith("data:image/svg+xml;")
         ? uncertainAnalysis(category)
         : await analyzePhoto(photoUrl, category);
-      const result = submitCitizenReport({
+      const result = await submitCitizenReport({
         photoUrl,
         photoName,
         description,
@@ -186,14 +196,24 @@ export function LaporPage() {
         address,
         district: "Belum ditentukan",
         category,
+        aiPrivacyConsent,
       }, aiAnalysis);
       setSubmittedResult(result);
       showToast({
         title: `Laporan ${result.ticketNumber} terkirim`,
         description: result.mergedWithExisting
-          ? `Digabung ke titik ${result.pointName} (Data SIMULASI).`
-          : `Masuk sebagai titik baru ${result.pointName} (Data SIMULASI).`,
+          ? `Digabung ke titik ${result.pointName}.`
+          : `Masuk sebagai titik baru ${result.pointName}.`,
         variant: "success",
+      });
+    } catch (reason) {
+      const message =
+        reason instanceof Error ? reason.message : "Laporan gagal disimpan.";
+      setFormError(message);
+      showToast({
+        title: "Laporan belum tersimpan",
+        description: message,
+        variant: "warning",
       });
     } finally {
       setIsAnalyzing(false);
@@ -208,6 +228,7 @@ export function LaporPage() {
     setAddress("");
     setLocationMessage("");
     setCategory(null);
+    setAiPrivacyConsent(false);
     setFormError("");
     setSubmittedResult(null);
   };
@@ -217,7 +238,9 @@ export function LaporPage() {
       {/* Header halaman */}
       <div className="mb-6 max-w-md text-center">
         <div className="mb-2 inline-flex items-center gap-2">
-          <Badge variant="simulasi">Data SIMULASI</Badge>
+          <Badge variant={isDemoMode ? "simulasi" : "teal"}>
+            {isDemoMode ? "Data SIMULASI" : "Data Warga"}
+          </Badge>
           <Badge variant="teal">Lapisan Triase Layanan Publik</Badge>
         </div>
         <h1 className="font-serif text-3xl font-extrabold tracking-tight text-[#0B3A5B] sm:text-4xl">
@@ -241,7 +264,9 @@ export function LaporPage() {
               Lapor (ponsel)
             </h2>
           </div>
-          <Badge variant="simulasi">Data SIMULASI</Badge>
+          <Badge variant={isDemoMode ? "simulasi" : "teal"}>
+            {isDemoMode ? "Data SIMULASI" : "Data Warga"}
+          </Badge>
         </div>
 
         {/* Loading skeleton saat proses analisis AI */}
@@ -415,7 +440,7 @@ export function LaporPage() {
               )}
 
               {/* Tombol cepat foto contoh untuk pengujian demo hackathon */}
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              {isDemoMode && <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-medium text-[#5B6B7B]">
                   Contoh cepat:
                 </span>
@@ -457,7 +482,7 @@ export function LaporPage() {
                 >
                   Foto minim cahaya
                 </button>
-              </div>
+              </div>}
             </div>
 
             {/* 2. Deskripsi singkat */}
@@ -592,6 +617,23 @@ export function LaporPage() {
                 })}
               </div>
             </div>
+
+            {!isDemoMode && (
+              <label className="flex items-start gap-2 rounded-xl border border-[#0B3A5B]/20 bg-white p-3 text-xs leading-relaxed text-[#5B6B7B]">
+                <input
+                  type="checkbox"
+                  checked={aiPrivacyConsent}
+                  onChange={(event) => setAiPrivacyConsent(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#1A8A7E]"
+                />
+                <span>
+                  Saya setuju foto dikirim ke Google Gemini untuk dianalisis.
+                  Jika proyek menggunakan kuota gratis, Google dapat memakai
+                  konten untuk meningkatkan layanan. Hindari wajah, pelat nomor,
+                  dan informasi pribadi.
+                </span>
+              </label>
+            )}
 
             {/* Tombol besar teal penuh lebar */}
             <Button type="submit" size="lg" disabled={isLocating} className="w-full text-base">

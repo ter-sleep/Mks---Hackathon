@@ -39,7 +39,7 @@ export interface MergedReport {
   reporterAlias: string;
   submittedAt: string;
   description: string;
-  photoUrl: string;
+  photoUrl?: string;
   photoCaption: string;
   aiAnalysis: AIAnalysis;
 }
@@ -70,6 +70,7 @@ export interface IssuePoint {
   statusHistory: StatusHistoryItem[];
   daysOpen: number;
   verifiedByOfficer: boolean;
+  simulation?: boolean;
 }
 
 export interface NewReportInput {
@@ -80,4 +81,5 @@ export interface NewReportInput {
   address: string;
   district: string;
   category: IssueCategory;
+  aiPrivacyConsent: boolean;
 }

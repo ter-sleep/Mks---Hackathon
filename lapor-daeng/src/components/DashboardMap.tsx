@@ -8,6 +8,7 @@ import {
 } from "react-leaflet";
 import { MAKASSAR_CENTER, MAKASSAR_ZOOM } from "@/data/mockIssues";
 import { getPriorityMeta } from "@/lib/utils";
+import { isFirebaseConfigured } from "@/lib/firebase";
 import type { IssuePoint } from "@/types/resilience";
 
 export interface ScoredIssuePoint extends IssuePoint {
@@ -132,7 +133,7 @@ export function DashboardMap({
 
       {/* Badge Data SIMULASI di pojok kanan atas peta */}
       <div className="pointer-events-none absolute right-3 top-3 z-[400] rounded-full border border-[#0B3A5B]/40 bg-[#FEF6E0]/95 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#0B3A5B] shadow-xs">
-        Data SIMULASI
+        {isFirebaseConfigured() ? "Data Warga" : "Data SIMULASI"}
       </div>
     </div>
   );

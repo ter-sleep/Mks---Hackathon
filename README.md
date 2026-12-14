@@ -1,19 +1,12 @@
-# Makassar Resilience AI
-Triase laporan sampah dan drainase untuk petugas. Makassar Hackathon 2026, track Public Services.
+# Lapor Daeng — Makassar Hackathon 2026
 
-> Status: tahap persiapan. Belum ada fitur yang berjalan atau diuji.
+Triase laporan sampah dan drainase untuk petugas (track Public Services).
+Prototipe aplikasinya berada di [`lapor-daeng/`](lapor-daeng/); gunakan README
+di folder tersebut untuk setup Firebase, pengujian, privasi, dan demo.
 
-## Masalah
-Laporan masuk per tiket, penanganan butuh gambaran per lokasi (hipotesis, perlu validasi OPD).
+**Status:** fitur lokal berjalan dalam mode **SIMULASI**. Jalur Firebase Auth,
+Firestore, Firebase AI Logic, dan Security Rules sudah disiapkan namun belum
+terhubung ke Firebase project atau diuji/deploy end-to-end.
 
-## Fitur MVP
-Lihat [docs/PRD.md](docs/PRD.md).
-
-## Stack
-Next.js, TypeScript, Tailwind CSS, Gemini API, Firebase, Leaflet + OpenStreetMap.
-
-## Deklarasi alat
-Google Antigravity, GitHub Copilot, Claude (riset dan dokumen). Perbarui sesuai pemakaian nyata.
-
-## Tim
-Muh. Ikram Hamka (Hustler), Divia Vilsya Salsyabila R. (Hipster), Alya Nurul Ain (Hacker)
+Produk ini bukan kanal aduan resmi dan tidak mengklaim integrasi dengan
+Lontara+.

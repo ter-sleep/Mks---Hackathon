@@ -14,7 +14,7 @@ export const MAKASSAR_DISTRICTS = [
   "Mariso",
 ] as const;
 
-export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
+const initialIssuePoints: IssuePoint[] = [
   {
     id: "titik-drainase-a",
     name: "Drainase A",
@@ -605,3 +605,8 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     ],
   },
 ];
+
+export const INITIAL_ISSUE_POINTS = initialIssuePoints.map((point) => ({
+  ...point,
+  simulation: true,
+}));

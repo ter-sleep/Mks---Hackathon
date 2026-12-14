@@ -28,10 +28,12 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { useResilience } from "@/context/ResilienceContext";
 import { MAKASSAR_DISTRICTS } from "@/data/mockIssues";
+import { isFirebaseConfigured } from "@/lib/firebase";
 import { calculateIssueScore, cn, getPriorityMeta } from "@/lib/utils";
 import type { IssueStatus } from "@/types/resilience";
 
 export function DashboardPage() {
+  const isDemoMode = !isFirebaseConfigured();
   const {
     issues,
     weights,
@@ -41,6 +43,7 @@ export function DashboardPage() {
     changePointStatus,
     saveOfficerNotes,
     correctAiResult,
+    connectionError,
   } = useResilience();
   const { showToast } = useToast();
 
@@ -176,6 +179,11 @@ export function DashboardPage() {
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+      {connectionError && (
+        <p role="alert" className="rounded-xl border border-[#C0392B]/40 bg-[#FDECEA] p-3 text-sm text-[#96281B]">
+          {connectionError}
+        </p>
+      )}
       {/* Header halaman + Filter di kanan */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-[#0B3A5B] bg-white p-4 shadow-xs xl:flex-row xl:items-center">
         <div className="flex flex-wrap items-center gap-3">
@@ -184,7 +192,9 @@ export function DashboardPage() {
               <h1 className="font-serif text-2xl font-extrabold text-[#0B3A5B] sm:text-3xl">
                 Dashboard Petugas
               </h1>
-              <Badge variant="simulasi">Data SIMULASI</Badge>
+              <Badge variant={isDemoMode ? "simulasi" : "teal"}>
+                {isDemoMode ? "Data SIMULASI" : "Data Warga"}
+              </Badge>
             </div>
             <p className="mt-0.5 text-xs text-[#5B6B7B] sm:text-sm">
               Lapisan prioritas gabungan aduan sampah &amp; drainase Kota
@@ -278,7 +288,7 @@ export function DashboardPage() {
             {summaryStats.activeCount}
           </p>
           <p className="mt-0.5 text-[11px] text-[#5B6B7B]">
-            Data SIMULASI • Belum berstatus Selesai
+            Belum berstatus Selesai
           </p>
         </div>
 
@@ -291,7 +301,7 @@ export function DashboardPage() {
             {summaryStats.highPriorityCount}
           </p>
           <p className="mt-0.5 text-[11px] text-[#96281B]/80">
-            Data SIMULASI • Perlu atensi cepat
+            Perlu atensi cepat
           </p>
         </div>
 
@@ -304,7 +314,7 @@ export function DashboardPage() {
             {summaryStats.recurringCount}
           </p>
           <p className="mt-0.5 text-[11px] text-[#7D5600]">
-            Data SIMULASI • Muncul lagi setelah Selesai
+            Muncul lagi setelah Selesai
           </p>
         </div>
 
@@ -317,7 +327,7 @@ export function DashboardPage() {
             {summaryStats.pendingVerifyCount}
           </p>
           <p className="mt-0.5 text-[11px] text-[#11635A]">
-            Data SIMULASI • Perlu cek petugas
+            Perlu cek petugas
           </p>
         </div>
       </section>
@@ -329,7 +339,9 @@ export function DashboardPage() {
             <CardTitle className="text-xl sm:text-2xl">
               Dashboard petugas: peta titik masalah
             </CardTitle>
-            <Badge variant="simulasi">Data SIMULASI</Badge>
+            <Badge variant={isDemoMode ? "simulasi" : "teal"}>
+              {isDemoMode ? "Data SIMULASI" : "Data Warga"}
+            </Badge>
           </div>
           {hasActiveFilters && (
             <Button

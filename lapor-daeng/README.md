@@ -1,24 +1,44 @@
 # Lapor Daeng
-Triase laporan sampah dan drainase untuk petugas. Makassar Hackathon 2026, track Public Services.
 
-## Status
-Prototipe antarmuka. Data dan login masih **SIMULASI**: data hilang saat halaman dimuat ulang. Foto asli dapat dianalisis apabila Firebase AI Logic dan App Check sudah disiapkan. Foto contoh tidak dikirim ke Gemini.
+Lapor Daeng adalah prototipe triase laporan sampah dan drainase untuk petugas, di track Public Services Makassar Hackathon 2026. Aplikasi ini bukan kanal aduan resmi dan tidak terintegrasi dengan Lontara+.
 
-Pengecekan lokasi dilakukan di perangkat dengan geometri Kota Makassar yang disederhanakan. Sumber: [geoBoundaries IDN ADM2 (2020)](https://github.com/wmgeolab/geoBoundaries/tree/9469f09/releaseData/gbOpen/IDN/ADM2), data BPS, WFP, dan OCHA ROAP, [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/). Aplikasi hanya mengambil geometri Kota Makassar dari dataset tersebut.
+## Status implementasi
 
-## Menjalankan
-    npm ci
-    npm run dev
-    npm run build
+- **Tanpa Firebase:** aplikasi berjalan dalam mode lokal **SIMULASI**. Laporan akan hilang saat halaman dimuat ulang; Gemini, login, dan penyimpanan persisten tidak aktif.
+- **Dengan Firebase:** jalur submit Firestore, dokumen foto terpisah, Google Sign-In, pemeriksaan peran petugas, AI Logic, dan Security Rules sudah disiapkan. Belum dikonfigurasi untuk project atau dideploy; jalur Firebase harus diuji sebelum dipakai demo dengan data nyata.
+- GPS perangkat ditolak atau di luar batas Kota Makassar? Pelapor harus menaruh pin secara manual di dalam batas kota—tidak ada titik GPS pengganti.
+- Skor prioritas tetap heuristik prototipe; temuan AI hanya alat bantu dan bisa berstatus tidak pasti.
 
-## Firebase AI Logic
-Salin `.env.example` ke `.env.local` dan isi konfigurasi Web App Firebase beserta site key reCAPTCHA Enterprise (bukan API key Gemini). Aktifkan Firebase AI Logic dengan Gemini Developer API dan daftarkan domain aplikasi di App Check. Model bawaan `gemini-3.8-flash` dapat diganti melalui `VITE_GEMINI_FLASH_MODEL` bila ketersediaan model proyek berubah. Tanpa konfigurasi atau saat analisis gagal, aplikasi menandai hasil tidak pasti.
+## Menjalankan mode simulasi
 
-## Rencana
-[docs/PRD.md](docs/PRD.md) dan [docs/PROMPTS.md](docs/PROMPTS.md).
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+```
 
-## Deklarasi alat
-Google Antigravity, GitHub Copilot, Claude. Lengkapi dengan alat yang dipakai membuat prototipe.
+Mode simulasi tidak memerlukan file `.env.local` dan memakai laporan contoh berlabel **SIMULASI**.
 
-## Tim
-Muh. Ikram Hamka (Hustler), Divia Vilsya Salsyabila R. (Hipster), Alya Nurul Ain (Hacker)
+## Menyiapkan Firebase
+
+1. Buat project Firebase, Web App, Firestore Native database, dan aktifkan Google Sign-In.
+2. Salin `.env.example` menjadi `.env.local`, lalu isi konfigurasi Web App. Jangan masukkan API key Gemini atau kredensial service account di frontend.
+3. Daftarkan web app di App Check menggunakan reCAPTCHA Enterprise; set site key pada `VITE_RECAPTCHA_SITE_KEY`. Aktifkan enforcement App Check untuk Firebase AI Logic dan Firestore setelah domain didaftarkan.
+4. Pasang `firestore.rules` pada project. Setelah petugas pertama masuk dengan Google, buat dokumen `users/{UID}` secara manual melalui Firebase Console dengan field `role: "officer"`. Jangan memberi klien hak mengubah peran.
+5. Aktifkan Firebase AI Logic dengan Gemini Developer API dan periksa ketentuan privasi serta kuota yang berlaku untuk project. Model bawaan `gemini-3.8-flash` dapat diganti melalui `VITE_GEMINI_FLASH_MODEL`.
+6. Firebase Hosting dapat dikonfigurasi dengan `firebase.json` setelah project dipilih. Deploy belum dijalankan dan butuh kredensial serta project Firebase pemilik tim.
+
+Laporan asli menyimpan foto (JPEG, maksimum 650 KiB) pada dokumen `reportPhotos` yang terpisah, sedangkan lokasi dan deskripsi ada di `privateReports`. Keduanya hanya dapat dibaca akun berperan petugas. Peta/titik laporan juga hanya dapat dibaca petugas. Pengiriman laporan membutuhkan jaringan.
+
+**Privasi AI:** Firebase AI Logic menghantar foto ke Gemini. Jika menggunakan kuota gratis Gemini Developer API, Google dapat memakai konten untuk peningkatan produk sesuai ketentuan API-nya. Form meminta persetujuan terlebih dahulu; jangan unggah wajah, pelat nomor, atau informasi pribadi.
+
+## Pemeriksaan dan batasan yang belum dipenuhi
+
+Lihat [docs/TESTING.md](docs/TESTING.md) untuk hasil yang benar-benar dijalankan, [docs/DEMO.md](docs/DEMO.md) untuk demo dan cadangan jaringan, serta [docs/ANTIGRAVITY-HANDOFF.md](docs/ANTIGRAVITY-HANDOFF.md) untuk pembagian tugas. Firebase Emulator, Security Rules runtime, deployment, dan uji perangkat fisik belum dijalankan.
+
+## Teknologi dan atribusi
+
+Vite, React, TypeScript, Leaflet/OpenStreetMap, Firebase, Firebase AI Logic, Zod, dan Vitest. Batas administratif Makassar berasal dari [geoBoundaries IDN ADM2 (2020)](https://github.com/wmgeolab/geoBoundaries/tree/9469f09/releaseData/gbOpen/IDN/ADM2), data BPS, WFP, dan OCHA ROAP, berlisensi [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/).
+
+**Asisten AI pengembangan yang dipakai dalam sesi ini:** GitHub Copilot. Panduan lomba mewajibkan penggunaan Antigravity sebagai platform agentic; catat dan deklarasikan penggunaan Antigravity yang benar-benar dilakukan tim, bukan penggunaan yang baru direncanakan.

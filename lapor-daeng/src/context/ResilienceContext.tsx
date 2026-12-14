@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 import { INITIAL_ISSUE_POINTS } from "@/data/mockIssues";
+import { isFirebaseConfigured } from "@/lib/firebase";
 import { DEFAULT_WEIGHTS } from "@/lib/utils";
 import type {
   AIAnalysis,
@@ -23,16 +25,21 @@ interface ResilienceContextValue {
   weights: WeightConfig;
   updateWeights: (next: WeightConfig) => void;
   resetWeights: () => void;
-  verifyPoint: (pointId: string) => void;
-  changePointStatus: (pointId: string, status: IssueStatus) => void;
-  saveOfficerNotes: (pointId: string, notes: string) => void;
+  verifyPoint: (pointId: string) => Promise<void>;
+  changePointStatus: (pointId: string, status: IssueStatus) => Promise<void>;
+  saveOfficerNotes: (pointId: string, notes: string) => Promise<void>;
   correctAiResult: (
     pointId: string,
     reportId: string,
     category: IssueCategory,
     visualFinding: string
-  ) => void;
-  submitCitizenReport: (input: NewReportInput, aiAnalysis: AIAnalysis) => SubmitReportResult;
+  ) => Promise<void>;
+  submitCitizenReport: (
+    input: NewReportInput,
+    aiAnalysis: AIAnalysis
+  ) => Promise<SubmitReportResult>;
+  getPhoto: (reportId: string) => Promise<string>;
+  connectionError: string;
 }
 
 const ResilienceContext = createContext<ResilienceContextValue | null>(null);
@@ -62,9 +69,37 @@ export function ResilienceProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [issues, setIssues] = useState<IssuePoint[]>(INITIAL_ISSUE_POINTS);
+  const firebaseMode = isFirebaseConfigured();
+  const { isOfficer } = useAuth();
+  const [issues, setIssues] = useState<IssuePoint[]>(() =>
+    firebaseMode ? [] : INITIAL_ISSUE_POINTS
+  );
+  const [connectionError, setConnectionError] = useState("");
   const [weights, setWeights] = useState<WeightConfig>(DEFAULT_WEIGHTS);
   const [ticketSeq, setTicketSeq] = useState<number>(123);
+
+  useEffect(() => {
+    if (!firebaseMode || !isOfficer) return;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    void import("@/lib/reportStore")
+      .then(({ watchIssues }) => {
+        if (active) {
+          unsubscribe = watchIssues(isOfficer, setIssues, setConnectionError);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          setConnectionError(
+            reason instanceof Error ? reason.message : String(reason)
+          );
+        }
+      });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [firebaseMode, isOfficer]);
 
   const updateWeights = (next: WeightConfig) => {
     setWeights(next);
@@ -74,66 +109,108 @@ export function ResilienceProvider({
     setWeights(DEFAULT_WEIGHTS);
   };
 
-  const verifyPoint = (pointId: string) => {
+  const verifyPoint = async (pointId: string) => {
+    const point = issues.find((pt) => pt.id === pointId);
+    if (!point) return;
+    const nextStatus: IssueStatus =
+      point.status === "Baru" ? "Diverifikasi" : point.status;
+    const nextHistory = [
+      ...point.statusHistory,
+      {
+        id: `hist-${Date.now()}`,
+        status: nextStatus,
+        timestamp: formatNowWita(),
+        actor: "Petugas Lapangan",
+        note: "Titik dan temuan visual diverifikasi oleh petugas.",
+      },
+    ];
+    if (firebaseMode) {
+      const { saveIssueChanges } = await import("@/lib/reportStore");
+      await saveIssueChanges(pointId, {
+        verifiedByOfficer: true,
+        status: nextStatus,
+        statusHistory: nextHistory,
+      });
+    }
     setIssues((prev) =>
       prev.map((pt) => {
         if (pt.id !== pointId) return pt;
-        const nextStatus: IssueStatus =
-          pt.status === "Baru" ? "Diverifikasi" : pt.status;
         return {
           ...pt,
           verifiedByOfficer: true,
           status: nextStatus,
-          statusHistory: [
-            ...pt.statusHistory,
-            {
-              id: `hist-${Date.now()}`,
-              status: nextStatus,
-              timestamp: formatNowWita(),
-              actor: "Petugas Lapangan",
-              note: "Titik dan temuan visual diverifikasi oleh petugas.",
-            },
-          ],
+          statusHistory: nextHistory,
         };
       })
     );
   };
 
-  const changePointStatus = (pointId: string, status: IssueStatus) => {
+  const changePointStatus = async (pointId: string, status: IssueStatus) => {
+    const point = issues.find((pt) => pt.id === pointId);
+    if (!point) return;
+    const nextHistory = [
+      ...point.statusHistory,
+      {
+        id: `hist-${Date.now()}`,
+        status,
+        timestamp: formatNowWita(),
+        actor: "Petugas OPD",
+        note: `Status diubah menjadi ${status}.`,
+      },
+    ];
+    const verifiedByOfficer =
+      status === "Baru" ? point.verifiedByOfficer : true;
+    if (firebaseMode) {
+      const { saveIssueChanges } = await import("@/lib/reportStore");
+      await saveIssueChanges(pointId, {
+        status,
+        verifiedByOfficer,
+        statusHistory: nextHistory,
+      });
+    }
     setIssues((prev) =>
       prev.map((pt) => {
         if (pt.id !== pointId) return pt;
         return {
           ...pt,
           status,
-          verifiedByOfficer: status === "Baru" ? pt.verifiedByOfficer : true,
-          statusHistory: [
-            ...pt.statusHistory,
-            {
-              id: `hist-${Date.now()}`,
-              status,
-              timestamp: formatNowWita(),
-              actor: "Petugas OPD",
-              note: `Status diubah menjadi ${status}.`,
-            },
-          ],
+          verifiedByOfficer,
+          statusHistory: nextHistory,
         };
       })
     );
   };
 
-  const saveOfficerNotes = (pointId: string, notes: string) => {
+  const saveOfficerNotes = async (pointId: string, notes: string) => {
+    if (firebaseMode) {
+      const { saveIssueChanges } = await import("@/lib/reportStore");
+      await saveIssueChanges(pointId, { officerNotes: notes });
+    }
     setIssues((prev) =>
       prev.map((pt) => (pt.id === pointId ? { ...pt, officerNotes: notes } : pt))
     );
   };
 
-  const correctAiResult = (
+  const correctAiResult = async (
     pointId: string,
     reportId: string,
     category: IssueCategory,
     visualFinding: string
   ) => {
+    const point = issues.find((pt) => pt.id === pointId);
+    const report = point?.reports.find((item) => item.id === reportId);
+    if (!report) throw new Error("Laporan tidak ditemukan.");
+    const correctedAnalysis = {
+      ...report.aiAnalysis,
+      category,
+      visualFinding,
+      isUncertain: false,
+      correctedByOfficer: true,
+    };
+    if (firebaseMode) {
+      const { saveReportAnalysis } = await import("@/lib/reportStore");
+      await saveReportAnalysis(reportId, correctedAnalysis);
+    }
     setIssues((prev) =>
       prev.map((pt) => {
         if (pt.id !== pointId) return pt;
@@ -144,11 +221,7 @@ export function ResilienceProvider({
               ? {
                   ...rep,
                   aiAnalysis: {
-                    ...rep.aiAnalysis,
-                    category,
-                    visualFinding,
-                    isUncertain: false,
-                    correctedByOfficer: true,
+                    ...correctedAnalysis,
                   },
                 }
               : rep
@@ -158,7 +231,16 @@ export function ResilienceProvider({
     );
   };
 
-  const submitCitizenReport = (input: NewReportInput, aiAnalysis: AIAnalysis): SubmitReportResult => {
+  const submitCitizenReport = async (
+    input: NewReportInput,
+    aiAnalysis: AIAnalysis
+  ): Promise<SubmitReportResult> => {
+    if (firebaseMode) {
+      const { writeCitizenReport } = await import("@/lib/reportStore");
+      const { point, result } = await writeCitizenReport(input, aiAnalysis);
+      setIssues((previous) => [point, ...previous]);
+      return result;
+    }
     const seq = ticketSeq;
     setTicketSeq((s) => s + 1);
     const ticketNumber = `LD-2026-${String(seq).padStart(5, "0")}`;
@@ -246,8 +328,10 @@ export function ResilienceProvider({
     }
 
     // Buat titik simulasi baru dengan koordinat publik sedikit dikaburkan (~40m)
-    const jitterLat = (Math.random() - 0.5) * 0.0006;
-    const jitterLng = (Math.random() - 0.5) * 0.0006;
+    const publicCoords: [number, number] = [
+      Number(input.coords[0].toFixed(3)),
+      Number(input.coords[1].toFixed(3)),
+    ];
     const newId = `titik-baru-${Date.now()}`;
     const shortLabel = `${input.category} ${input.district}`;
 
@@ -256,10 +340,7 @@ export function ResilienceProvider({
       name: shortLabel,
       district: input.district,
       address: `${input.address} (titik publik dikaburkan)`,
-      publicCoords: [
-        Number((input.coords[0] + jitterLat).toFixed(5)),
-        Number((input.coords[1] + jitterLng).toFixed(5)),
-      ],
+      publicCoords,
       category: input.category,
       status: "Baru",
       isRecurring: false,
@@ -320,6 +401,7 @@ export function ResilienceProvider({
     <ResilienceContext.Provider
       value={{
         issues,
+        connectionError,
         weights,
         updateWeights,
         resetWeights,
@@ -328,6 +410,8 @@ export function ResilienceProvider({
         saveOfficerNotes,
         correctAiResult,
         submitCitizenReport,
+        getPhoto: async (reportId) =>
+          (await import("@/lib/reportStore")).getReportPhoto(reportId),
       }}
     >
       {children}

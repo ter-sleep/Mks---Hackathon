@@ -4,6 +4,7 @@ import { Menu, ShieldCheck, UserCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
 const NAV_ITEMS = [
   { to: "/", label: "Lapor" },
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const navigate = useNavigate();
+  const { user, isOfficer, logOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -63,11 +65,14 @@ export function Navbar() {
           <Button
             size="sm"
             variant="navy"
-            onClick={() => navigate("/dashboard")}
+            onClick={() => {
+              if (isOfficer) void logOut();
+              else navigate("/login");
+            }}
             className="hidden sm:inline-flex"
           >
-            <UserCheck className="h-4 w-4" />
-            Masuk Petugas
+            {isOfficer ? <X className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+            {isOfficer ? "Keluar" : "Masuk Petugas"}
           </Button>
           <button
             type="button"
@@ -116,12 +121,25 @@ export function Navbar() {
               className="mt-2 w-full justify-center"
               onClick={() => {
                 setMobileOpen(false);
-                navigate("/dashboard");
+                navigate(isOfficer ? "/dashboard" : "/login");
               }}
             >
               <UserCheck className="h-4 w-4" />
-              Masuk Petugas
+              {isOfficer ? "Dashboard Petugas" : "Masuk Petugas"}
             </Button>
+            {user && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-2 w-full justify-center"
+                onClick={() => {
+                  setMobileOpen(false);
+                  void logOut();
+                }}
+              >
+                Keluar
+              </Button>
+            )}
           </nav>
         </div>
       )}

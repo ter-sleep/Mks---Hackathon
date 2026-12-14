@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { useResilience } from "@/context/ResilienceContext";
+import { isFirebaseConfigured } from "@/lib/firebase";
 import {
   cn,
   getComponentContribution,
@@ -82,11 +84,14 @@ export function PointDetailPanel({
   onCorrectAi,
 }: PointDetailPanelProps) {
   const { showToast } = useToast();
+  const { getPhoto } = useResilience();
   const priority = getPriorityMeta(score);
 
   const [notesDraft, setNotesDraft] = useState(point.officerNotes);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [isPhotoLoading, setIsPhotoLoading] = useState(false);
 
   const [editingReport, setEditingReport] = useState<MergedReport | null>(null);
   const [editCategory, setEditCategory] = useState<IssueCategory>("Drainase");
@@ -96,6 +101,34 @@ export function PointDetailPanel({
     setNotesDraft(point.officerNotes);
     setActivePhotoIndex(0);
   }, [point.id, point.officerNotes]);
+
+  useEffect(() => {
+    const report = point.reports[activePhotoIndex];
+    if (!galleryOpen || !report || report.photoUrl || photoUrls[report.id]) return;
+
+    let active = true;
+    setIsPhotoLoading(true);
+    void getPhoto(report.id)
+      .then((url) => {
+        if (active) setPhotoUrls((previous) => ({ ...previous, [report.id]: url }));
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          showToast({
+            title: "Foto tidak dapat dimuat",
+            description: reason instanceof Error ? reason.message : String(reason),
+            variant: "warning",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setIsPhotoLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activePhotoIndex, galleryOpen, getPhoto, photoUrls, point.reports, showToast]);
 
   const breakdownRows = [
     {
@@ -141,42 +174,74 @@ export function PointDetailPanel({
     setEditFinding(report.aiAnalysis.visualFinding);
   };
 
-  const handleSubmitAiCorrection = () => {
+  const handleSubmitAiCorrection = async () => {
     if (!editingReport) return;
-    onCorrectAi(point.id, editingReport.id, editCategory, editFinding.trim());
-    setEditingReport(null);
-    showToast({
-      title: "Hasil AI dikoreksi petugas",
-      description: `Kategori & temuan visual untuk ${editingReport.ticketNumber} diperbarui.`,
-      variant: "success",
-    });
+    try {
+      await onCorrectAi(point.id, editingReport.id, editCategory, editFinding.trim());
+      setEditingReport(null);
+      showToast({
+        title: "Hasil AI dikoreksi petugas",
+        description: `Kategori & temuan visual untuk ${editingReport.ticketNumber} diperbarui.`,
+        variant: "success",
+      });
+    } catch (reason) {
+      showToast({
+        title: "Koreksi belum tersimpan",
+        description: reason instanceof Error ? reason.message : String(reason),
+        variant: "warning",
+      });
+    }
   };
 
-  const handleVerifyClick = () => {
-    onVerify(point.id);
-    showToast({
-      title: `${point.name} diverifikasi`,
-      description: "Status & riwayat petugas telah diperbarui (Data SIMULASI).",
-      variant: "success",
-    });
+  const handleVerifyClick = async () => {
+    try {
+      await onVerify(point.id);
+      showToast({
+        title: `${point.name} diverifikasi`,
+        description: "Status & riwayat petugas telah diperbarui.",
+        variant: "success",
+      });
+    } catch (reason) {
+      showToast({
+        title: "Verifikasi belum tersimpan",
+        description: reason instanceof Error ? reason.message : String(reason),
+        variant: "warning",
+      });
+    }
   };
 
-  const handleStatusSelect = (next: IssueStatus) => {
-    onChangeStatus(point.id, next);
-    showToast({
-      title: `Status diubah ke "${next}"`,
-      description: `Titik ${point.name} diperbarui di tabel dan peta.`,
-      variant: "info",
-    });
+  const handleStatusSelect = async (next: IssueStatus) => {
+    try {
+      await onChangeStatus(point.id, next);
+      showToast({
+        title: `Status diubah ke "${next}"`,
+        description: `Titik ${point.name} diperbarui di tabel dan peta.`,
+        variant: "info",
+      });
+    } catch (reason) {
+      showToast({
+        title: "Status belum tersimpan",
+        description: reason instanceof Error ? reason.message : String(reason),
+        variant: "warning",
+      });
+    }
   };
 
-  const handleSaveNotesClick = () => {
-    onSaveNotes(point.id, notesDraft);
-    showToast({
-      title: "Catatan petugas disimpan",
-      description: `Catatan lapangan untuk ${point.name} berhasil disimpan.`,
-      variant: "success",
-    });
+  const handleSaveNotesClick = async () => {
+    try {
+      await onSaveNotes(point.id, notesDraft);
+      showToast({
+        title: "Catatan petugas disimpan",
+        description: `Catatan lapangan untuk ${point.name} berhasil disimpan.`,
+        variant: "success",
+      });
+    } catch (reason) {
+      showToast({
+        title: "Catatan belum tersimpan",
+        description: reason instanceof Error ? reason.message : String(reason),
+        variant: "warning",
+      });
+    }
   };
 
   const PriorityIcon =
@@ -192,7 +257,9 @@ export function PointDetailPanel({
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="simulasi">Data SIMULASI</Badge>
+              <Badge variant={isFirebaseConfigured() ? "teal" : "simulasi"}>
+                {isFirebaseConfigured() ? "Data Warga" : "Data SIMULASI"}
+              </Badge>
               <Badge variant="default">{point.category}</Badge>
               <Badge variant={STATUS_BADGE_MAP[point.status]}>
                 Status: {point.status}
@@ -399,7 +466,7 @@ export function PointDetailPanel({
                 Galeri Foto Laporan ({point.reports.length})
               </h4>
               <span className="text-[11px] text-[#5B6B7B]">
-                Identitas pelapor disamarkan
+                Data pelapor hanya untuk petugas
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -414,11 +481,17 @@ export function PointDetailPanel({
                   className="group overflow-hidden rounded-xl border border-[#0B3A5B]/25 bg-white text-left transition-all hover:border-[#1A8A7E] hover:shadow-sm"
                 >
                   <div className="relative h-24 w-full overflow-hidden bg-[#DCEAE5]">
-                    <img
-                      src={rep.photoUrl}
-                      alt={rep.photoCaption}
-                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                    />
+                    {rep.photoUrl ? (
+                      <img
+                        src={rep.photoUrl}
+                        alt={rep.photoCaption}
+                        className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                      />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-xs text-[#5B6B7B]">
+                        Foto laporan
+                      </span>
+                    )}
                   </div>
                   <div className="p-2">
                     <p className="text-xs font-bold text-[#0B3A5B]">
@@ -518,11 +591,21 @@ export function PointDetailPanel({
           {point.reports[activePhotoIndex] && (
             <div className="space-y-3">
               <div className="overflow-hidden rounded-xl border-2 border-[#0B3A5B] bg-[#EEF3F6]">
-                <img
-                  src={point.reports[activePhotoIndex].photoUrl}
-                  alt={point.reports[activePhotoIndex].photoCaption}
-                  className="max-h-[360px] w-full object-contain"
-                />
+            {point.reports[activePhotoIndex].photoUrl ||
+            photoUrls[point.reports[activePhotoIndex].id] ? (
+              <img
+                src={
+                  point.reports[activePhotoIndex].photoUrl ??
+                  photoUrls[point.reports[activePhotoIndex].id]
+                }
+                alt={point.reports[activePhotoIndex].photoCaption}
+                className="max-h-[360px] w-full object-contain"
+              />
+            ) : (
+              <p className="p-8 text-center text-sm text-[#5B6B7B]" role="status">
+                {isPhotoLoading ? "Memuat foto…" : "Foto belum tersedia."}
+              </p>
+            )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div>

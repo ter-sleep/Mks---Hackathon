@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { isFirebaseConfigured } from "@/lib/firebase";
 
 export function Footer() {
   return (
@@ -8,7 +9,9 @@ export function Footer() {
           Lapor Daeng | Makassar Hackathon 2026
         </p>
         <div className="flex items-center gap-2">
-          <Badge variant="simulasi">Data SIMULASI</Badge>
+          <Badge variant={isFirebaseConfigured() ? "teal" : "simulasi"}>
+            {isFirebaseConfigured() ? "Data Warga" : "Data SIMULASI"}
+          </Badge>
           <span>Lapisan triase layanan publik Kota Makassar</span>
         </div>
       </div>

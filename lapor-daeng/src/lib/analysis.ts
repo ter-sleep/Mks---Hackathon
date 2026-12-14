@@ -1,4 +1,3 @@
-import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from "firebase/ai";
 import { FirebaseError } from "firebase/app";
 import { z } from "zod";
 import { getFirebaseApp } from "@/lib/firebase";
@@ -31,6 +30,11 @@ export async function analyzePhoto(
   const [, mimeType, data] = match;
 
   try {
+    if (!import.meta.env.VITE_RECAPTCHA_SITE_KEY) {
+      throw new Error("Firebase App Check belum dikonfigurasi.");
+    }
+    const { getAI, getGenerativeModel, GoogleAIBackend, Schema } =
+      await import("firebase/ai");
     const ai = getAI(getFirebaseApp(), { backend: new GoogleAIBackend() });
     const model = getGenerativeModel(ai, {
       model: import.meta.env.VITE_GEMINI_FLASH_MODEL || "gemini-3.8-flash",
