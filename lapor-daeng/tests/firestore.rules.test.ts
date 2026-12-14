@@ -77,6 +77,10 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)("pengiriman laporan dan pr
     }, analysis));
   });
 
+  it("accepts reports inside an island polygon outside the old mainland bounds", async () => {
+    await assertSucceeds(writeCitizenReport({ ...input, coords: [-5.0152, 119.3264] }, analysis));
+  });
+
   it("rejects missing AI consent without saving a partial report", async () => {
     await assertFails(writeCitizenReport({ ...input, aiPrivacyConsent: false }, analysis));
     await env.withSecurityRulesDisabled(async (context) => {

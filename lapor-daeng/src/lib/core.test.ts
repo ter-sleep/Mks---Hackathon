@@ -124,6 +124,12 @@ describe("peta warga", () => {
     expect(publicPointSchema.safeParse({ ...point, address: "Lokasi persis" }).success).toBe(false);
     expect(publicPointSchema.safeParse({ ...point, grid: [-514.231, 11942.321] }).success).toBe(false);
   });
+
+  it("accepts the public grid for an island location inside Makassar", () => {
+    const coords: [number, number] = [-5.0152, 119.3264];
+    expect(isMakassarLocation(coords)).toBe(true);
+    expect(publicPointSchema.safeParse({ category: "Lainnya", grid: toPublicGrid(coords) }).success).toBe(true);
+  });
 });
 
 describe("recurrence wording", () => {

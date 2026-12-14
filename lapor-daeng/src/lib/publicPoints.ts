@@ -3,7 +3,8 @@ import { z } from "zod";
 export const reportCategorySchema = z.enum(["Sampah", "Drainase", "Lainnya"]);
 export const publicPointSchema = z.strictObject({
   category: reportCategorySchema,
-  grid: z.tuple([z.number().int().min(-525).max(-505), z.number().int().min(11935).max(11956)]),
+  // Keep the grid bounds in sync with firestore.rules; they include Makassar's islands.
+  grid: z.tuple([z.number().int().min(-525).max(-500), z.number().int().min(11926).max(11956)]),
 });
 
 export type PublicPoint = z.infer<typeof publicPointSchema>;

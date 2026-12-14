@@ -57,7 +57,8 @@ warga login sebagai petugas.
    di konfigurasi lokal aplikasi.
 2. Buka **Firestore Database > Rules**, salin seluruh isi `firestore.rules`
    terbaru dari folder `lapor-daeng`, lalu klik **Publish**. Pastikan aturan
-   `publicPoints` ikut dipublikasikan.
+   `publicPoints` ikut dipublikasikan. Aturan terbaru juga mencakup pulau-pulau
+   dalam peta Makassar yang sebelumnya berada di luar batas penyimpanan.
 3. Jika masih ditolak, periksa metrik permintaan **App Check** untuk Firestore
    serta konfigurasi reCAPTCHA/domain yang digunakan, termasuk pengembangan
    lokal. Jangan membagikan token debug atau menonaktifkan perlindungan.
