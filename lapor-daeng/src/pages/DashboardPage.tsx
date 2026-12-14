@@ -29,6 +29,7 @@ import { useToast } from "@/components/ui/toast";
 import { useResilience } from "@/context/ResilienceContext";
 import { MAKASSAR_DISTRICTS } from "@/data/mockIssues";
 import { isFirebaseConfigured } from "@/lib/firebase";
+import { daysSince } from "@/lib/triage";
 import { calculateIssueScore, cn, getPriorityMeta } from "@/lib/utils";
 import type { IssueStatus } from "@/types/resilience";
 
@@ -58,6 +59,7 @@ export function DashboardPage() {
   );
   const [weightDialogOpen, setWeightDialogOpen] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [now, setNow] = useState(() => Date.now());
   const detailRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,12 +67,27 @@ export function DashboardPage() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const scoredIssues: ScoredIssuePoint[] = useMemo(() => {
-    return issues.map((pt) => ({
-      ...pt,
-      score: calculateIssueScore(pt.components, weights),
-    }));
-  }, [issues, weights]);
+    return issues.map((pt) => {
+      if (!pt.openedAt || (pt.status === "Selesai" && !pt.closedAt)) {
+        return { ...pt, score: calculateIssueScore(pt.components, weights) };
+      }
+      const daysOpen = daysSince(pt.openedAt, new Date(pt.closedAt ?? now));
+      const components = { ...pt.components, age: Math.min(daysOpen / 4, 1) };
+      return {
+        ...pt,
+        daysOpen,
+        components,
+        componentReasons: { ...pt.componentReasons, age: `${daysOpen} hari sejak laporan dibuka` },
+        score: calculateIssueScore(components, weights),
+      };
+    });
+  }, [issues, weights, now]);
 
   const filteredIssues = useMemo(() => {
     const list = scoredIssues.filter((pt) => {

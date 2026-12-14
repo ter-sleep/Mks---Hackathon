@@ -606,7 +606,21 @@ const initialIssuePoints: IssuePoint[] = [
   },
 ];
 
+const simulationOpenedAt: Record<string, string> = {
+  "titik-drainase-a": "2026-12-07T23:40:00Z",
+  "titik-sampah-b": "2026-12-09T02:20:00Z",
+  "titik-drainase-c": "2026-12-10T06:30:00Z",
+  "titik-sampah-terong": "2026-12-09T22:50:00Z",
+  "titik-drainase-antang": "2026-12-09T09:10:00Z",
+  "titik-drainase-daya": "2026-12-08T01:00:00Z",
+  "titik-sampah-pampang": "2026-12-08T07:40:00Z",
+  "titik-sampah-mariso": "2026-12-10T03:15:00Z",
+  "titik-drainase-toddopuli": "2026-12-07T01:30:00Z",
+};
+
 export const INITIAL_ISSUE_POINTS = initialIssuePoints.map((point) => ({
   ...point,
+  openedAt: simulationOpenedAt[point.id],
+  closedAt: point.id === "titik-drainase-toddopuli" ? "2026-12-08T07:20:00Z" : undefined,
   simulation: true,
 }));

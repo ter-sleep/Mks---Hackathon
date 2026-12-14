@@ -7,6 +7,7 @@ import {
   onSnapshot,
   serverTimestamp,
   setDoc,
+  Timestamp,
   writeBatch,
   type DocumentData,
 } from "firebase/firestore";
@@ -67,6 +68,8 @@ const issueSchema = z.object({
   statusHistory: z.array(historySchema),
   daysOpen: z.number(),
   verifiedByOfficer: z.boolean(),
+  createdAt: z.instanceof(Timestamp).nullable().optional(),
+  closedAt: z.string().datetime().nullable().optional(),
 });
 const reportSchema = z.object({
   issueId: z.string(),
@@ -154,6 +157,8 @@ export function watchIssues(
           issues.push({
             id: issueDocument.id,
             ...value,
+            openedAt: value.createdAt?.toDate().toISOString(),
+            closedAt: value.closedAt ?? undefined,
             reports: clusterReports,
           });
         }
@@ -232,6 +237,7 @@ export async function writeCitizenReport(
     officerNotes: "",
     statusHistory: [],
     daysOpen: 0,
+    openedAt: new Date().toISOString(),
     verifiedByOfficer: false,
   };
 

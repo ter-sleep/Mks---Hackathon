@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { INITIAL_ISSUE_POINTS } from "@/data/mockIssues";
 import { isFirebaseConfigured } from "@/lib/firebase";
+import { daysSince, findNearestIssue, splitSimulationPoint, statusAfterReport } from "@/lib/triage";
 import { DEFAULT_WEIGHTS } from "@/lib/utils";
 import type {
   AIAnalysis,
@@ -39,29 +40,18 @@ interface ResilienceContextValue {
     aiAnalysis: AIAnalysis
   ) => Promise<SubmitReportResult>;
   getPhoto: (reportId: string) => Promise<string>;
+  splitReport: (pointId: string, reportId: string) => Promise<void>;
   connectionError: string;
 }
 
 const ResilienceContext = createContext<ResilienceContextValue | null>(null);
 
-function distanceMeters(a: [number, number], b: [number, number]): number {
-  const R = 6371000;
-  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
-  const dLng = ((b[1] - a[1]) * Math.PI) / 180;
-  const lat1 = (a[0] * Math.PI) / 180;
-  const lat2 = (b[0] * Math.PI) / 180;
-  const sinLat = Math.sin(dLat / 2);
-  const sinLng = Math.sin(dLng / 2);
-  const h =
-    sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLng * sinLng;
-  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
 function formatNowWita(): string {
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, "0");
-  const mm = String(now.getMinutes()).padStart(2, "0");
-  return `Hari ini, ${hh}:${mm} WITA`;
+  return `${new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Makassar",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date())} WITA`;
 }
 
 export function ResilienceProvider({
@@ -169,12 +159,16 @@ export function ResilienceProvider({
     ];
     const verifiedByOfficer =
       status === "Baru" ? point.verifiedByOfficer : true;
+    const closedAt = status === "Selesai"
+      ? point.closedAt ?? new Date().toISOString()
+      : null;
     if (firebaseMode) {
       const { saveIssueChanges } = await import("@/lib/reportStore");
       await saveIssueChanges(pointId, {
         status,
         verifiedByOfficer,
         statusHistory: nextHistory,
+        closedAt,
       });
     }
     setIssues((prev) =>
@@ -185,6 +179,7 @@ export function ResilienceProvider({
           status,
           verifiedByOfficer,
           statusHistory: nextHistory,
+          closedAt: closedAt ?? undefined,
         };
       })
     );
@@ -240,6 +235,19 @@ export function ResilienceProvider({
     );
   };
 
+  const splitReport = async (pointId: string, reportId: string) => {
+    if (firebaseMode) throw new Error("Pemisahan Firebase belum tersedia.");
+    const point = issues.find((item) => item.id === pointId);
+    if (!point) throw new Error("Titik laporan tidak ditemukan.");
+    const { original, separated } = splitSimulationPoint(
+      point, reportId, `titik-pisah-${crypto.randomUUID()}`, formatNowWita()
+    );
+    setIssues((previous) => [
+      separated,
+      ...previous.map((item) => item.id === pointId ? original : item),
+    ]);
+  };
+
   const submitCitizenReport = async (
     input: NewReportInput,
     aiAnalysis: AIAnalysis
@@ -253,20 +261,12 @@ export function ResilienceProvider({
     setTicketSeq((s) => s + 1);
     const ticketNumber = `LD-2026-${String(seq).padStart(5, "0")}`;
 
-    // Cari apakah ada titik yang sama (kategori sama & jarak <= 350 m) untuk digabung
-    const nearbyPoint = issues.find(
-      (pt) =>
-        pt.category === input.category &&
-        distanceMeters(pt.publicCoords, input.coords) <= 350
-    );
+    const nearbyPoint = findNearestIssue(issues, input.category, input.coords);
 
     if (nearbyPoint) {
       const nextCount = nearbyPoint.reports.length + 1;
-      const reopensClosed = nearbyPoint.status === "Selesai";
-      const nextRecurring = nearbyPoint.isRecurring || reopensClosed;
-      const nextStatus: IssueStatus = reopensClosed
-        ? "Baru"
-        : nearbyPoint.status;
+      const { reopened: reopensClosed, isRecurring: nextRecurring, status: nextStatus } =
+        statusAfterReport(nearbyPoint.status, nearbyPoint.isRecurring);
 
       setIssues((prev) =>
         prev.map((pt) => {
@@ -280,22 +280,29 @@ export function ResilienceProvider({
             ticketNumber,
             reporterAlias: `Pelapor ${nextCount} dari ${nextCount}`,
             submittedAt: formatNowWita(),
+            submittedAtIso: new Date().toISOString(),
             description:
               input.description.trim() || "(Laporan foto tanpa keterangan teks)",
             photoUrl: input.photoUrl,
             photoCaption: input.photoName || "Foto laporan warga",
             aiAnalysis,
+            coords: input.coords,
           });
 
           const nextReporterScore = Math.min(1, nextCount * 0.2);
           const nextReasonParts = [`${nextCount} pelapor`];
+          const daysOpen = reopensClosed ? 0
+            : pt.openedAt ? daysSince(pt.openedAt, new Date()) : pt.daysOpen;
           if (nextRecurring) nextReasonParts.push("kambuh");
-          if (pt.daysOpen >= 3) nextReasonParts.push(`${pt.daysOpen} hari terbuka`);
+          if (daysOpen >= 3) nextReasonParts.push(`${daysOpen} hari terbuka`);
 
           return {
             ...pt,
             status: nextStatus,
             isRecurring: nextRecurring,
+            openedAt: reopensClosed ? new Date().toISOString() : pt.openedAt,
+            closedAt: reopensClosed ? undefined : pt.closedAt,
+            daysOpen,
             reasonSummary: nextReasonParts.join(", "),
             components: {
               ...pt.components,
@@ -349,11 +356,13 @@ export function ResilienceProvider({
       district: input.district,
       address: `${input.address} (titik publik dikaburkan)`,
       publicCoords,
+      triageCoords: input.coords,
       category: input.category,
       status: "Baru",
       isRecurring: false,
       reasonSummary: "1 pelapor, baru masuk",
       daysOpen: 0,
+      openedAt: new Date().toISOString(),
       verifiedByOfficer: false,
       components: {
         severity: 0,
@@ -385,11 +394,13 @@ export function ResilienceProvider({
           ticketNumber,
           reporterAlias: "Pelapor 1 dari 1",
           submittedAt: formatNowWita(),
+          submittedAtIso: new Date().toISOString(),
           description:
             input.description.trim() || "(Laporan foto tanpa keterangan teks)",
           photoUrl: input.photoUrl,
           photoCaption: input.photoName || "Foto laporan warga",
           aiAnalysis,
+          coords: input.coords,
         },
       ],
     };
@@ -417,6 +428,7 @@ export function ResilienceProvider({
         changePointStatus,
         saveOfficerNotes,
         correctAiResult,
+        splitReport,
         submitCitizenReport,
         getPhoto: async (reportId) =>
           (await import("@/lib/reportStore")).getReportPhoto(reportId),

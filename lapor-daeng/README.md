@@ -21,6 +21,9 @@ npm run build
 Mode simulasi tidak memerlukan file `.env.local` dan memakai laporan contoh berlabel **SIMULASI**.
 Nama kondisi dan alamat perkiraan pada contoh menggambarkan skenario simulasi,
 bukan bukti kejadian atau alamat yang telah diverifikasi di lapangan.
+Saat Firebase belum dikonfigurasi, `/pratinjau` menampilkan dashboard simulasi
+lokal; `/dashboard` tetap memerlukan login dan peran petugas. Pratinjau
+dinonaktifkan ketika Firebase dikonfigurasi.
 
 ## Menyiapkan Firebase
 

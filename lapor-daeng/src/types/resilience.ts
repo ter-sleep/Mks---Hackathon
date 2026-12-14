@@ -38,10 +38,12 @@ export interface MergedReport {
   ticketNumber: string;
   reporterAlias: string;
   submittedAt: string;
+  submittedAtIso?: string;
   description: string;
   photoUrl?: string;
   photoCaption: string;
   aiAnalysis: AIAnalysis;
+  coords?: [number, number];
 }
 
 export interface StatusHistoryItem {
@@ -59,6 +61,8 @@ export interface IssuePoint {
   address: string;
   /** Koordinat publik yang sedikit dikaburkan (~50-100m radius klaster) demi privasi pelapor */
   publicCoords: [number, number];
+  /** Koordinat klaster untuk simulasi; tidak disimpan dalam dokumen publik. */
+  triageCoords?: [number, number];
   category: IssueCategory;
   status: IssueStatus;
   isRecurring: boolean;
@@ -69,6 +73,8 @@ export interface IssuePoint {
   officerNotes: string;
   statusHistory: StatusHistoryItem[];
   daysOpen: number;
+  openedAt?: string;
+  closedAt?: string;
   verifiedByOfficer: boolean;
   simulation?: boolean;
 }

@@ -9,6 +9,7 @@ import { CaraKerjaPage } from "@/pages/CaraKerjaPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { LaporPage } from "@/pages/LaporPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { isFirebaseConfigured } from "@/lib/firebase";
 
 export function App() {
   return (
@@ -21,6 +22,10 @@ export function App() {
             <Routes>
               <Route path="/" element={<LaporPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/pratinjau"
+                element={!isFirebaseConfigured() ? <DashboardPage /> : <Navigate to="/login" replace />}
+              />
               <Route
                 path="/dashboard"
                 element={

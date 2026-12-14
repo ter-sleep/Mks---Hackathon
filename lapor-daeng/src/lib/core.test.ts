@@ -4,6 +4,7 @@ import { isMakassarLocation } from "@/lib/makassar";
 import { MAX_PHOTO_BYTES } from "@/lib/photo";
 import { calculateIssueScore, DEFAULT_WEIGHTS } from "@/lib/utils";
 import { INITIAL_ISSUE_POINTS } from "@/data/mockIssues";
+import { daysSince, distanceMeters, findNearestIssue, splitSimulationPoint, statusAfterReport } from "@/lib/triage";
 
 describe("contoh laporan simulasi", () => {
   it("uses descriptive names and identifies approximate addresses as simulations", () => {
@@ -78,5 +79,62 @@ describe("priority scoring", () => {
         DEFAULT_WEIGHTS
       )
     ).toBe(0);
+    expect(
+      calculateIssueScore(
+        { severity: 0.8, reporters: 0.4, recurring: 1, age: 0.5, publicFacility: 0.2 },
+        DEFAULT_WEIGHTS
+      )
+    ).toBe(63);
+  });
+
+  describe("simulation clustering", () => {
+    it("uses the nearest issue of the same category within the configurable radius", () => {
+      const center: [number, number] = [-5.15, 119.43];
+      const near: [number, number] = [-5.1504, 119.43];
+      const far: [number, number] = [-5.15095, 119.43];
+      const issues = [
+        { id: "far", category: "Drainase" as const, publicCoords: far },
+        { id: "wrong", category: "Sampah" as const, publicCoords: center },
+        { id: "near", category: "Drainase" as const, publicCoords: near },
+      ];
+      expect(distanceMeters(center, near)).toBeLessThan(100);
+      expect(distanceMeters(center, far)).toBeGreaterThan(100);
+      expect(findNearestIssue(issues, "Drainase", center)?.id).toBe("near");
+      expect(findNearestIssue(issues, "Drainase", center, 30)).toBeUndefined();
+      expect(findNearestIssue([issues[0]], "Drainase", center)).toBeUndefined();
+      expect(findNearestIssue([issues[2]], "Drainase", center, distanceMeters(center, near))?.id).toBe("near");
+      expect(findNearestIssue([
+        { ...issues[2], triageCoords: far },
+      ], "Drainase", center)).toBeUndefined();
+    });
+
+    it("reopens a completed point as recurring without marking an open point recurring", () => {
+      expect(statusAfterReport("Selesai", false)).toEqual({
+        status: "Baru", isRecurring: true, reopened: true,
+      });
+      expect(statusAfterReport("Diverifikasi", false)).toEqual({
+        status: "Diverifikasi", isRecurring: false, reopened: false,
+      });
+      expect(statusAfterReport("Ditangani", true).isRecurring).toBe(true);
+    });
+
+    it("calculates elapsed whole days from timestamps and rejects invalid dates", () => {
+      expect(daysSince("2026-12-10T00:00:00Z", new Date("2026-12-11T00:00:00Z"))).toBe(1);
+      expect(daysSince("2026-12-10T00:00:00Z", new Date("2026-12-10T23:59:59Z"))).toBe(0);
+      expect(daysSince("2026-12-10T00:00:00Z", new Date("2026-12-09T00:00:00Z"))).toBe(0);
+      expect(() => daysSince("invalid", new Date())).toThrow();
+    });
+
+    it("moves only the selected simulated report and marks missing coordinates", () => {
+      const point = INITIAL_ISSUE_POINTS.find((item) => item.id === "titik-drainase-a")!;
+      const { original, separated } = splitSimulationPoint(point, point.reports[0].id, "new", "now");
+      expect(original.reports).toHaveLength(3);
+      expect(original.reports.some((item) => item.id === point.reports[0].id)).toBe(false);
+      expect(separated.reports.map((item) => item.id)).toEqual([point.reports[0].id]);
+      expect(separated.address).toContain("posisi laporan belum tersedia");
+      expect(separated.verifiedByOfficer).toBe(false);
+      expect(separated.isRecurring).toBe(false);
+      expect(() => splitSimulationPoint(separated, point.reports[0].id, "again", "now")).toThrow();
+    });
   });
 });

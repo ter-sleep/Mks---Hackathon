@@ -84,7 +84,7 @@ export function PointDetailPanel({
   onCorrectAi,
 }: PointDetailPanelProps) {
   const { showToast } = useToast();
-  const { getPhoto } = useResilience();
+  const { getPhoto, splitReport } = useResilience();
   const priority = getPriorityMeta(score);
 
   const [notesDraft, setNotesDraft] = useState(point.officerNotes);
@@ -535,6 +535,29 @@ export function PointDetailPanel({
                 </div>
 
                 <p className="mt-2 text-sm text-[#0B3A5B]">{rep.description}</p>
+
+                {!isFirebaseConfigured() && point.reports.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => {
+                      if (!window.confirm(`Pisahkan ${rep.ticketNumber} ke titik simulasi baru?`)) return;
+                      void splitReport(point.id, rep.id).then(() => {
+                        showToast({ title: "Laporan simulasi dipisahkan", variant: "success" });
+                      }).catch((reason: unknown) => {
+                        showToast({
+                          title: "Laporan belum dipisahkan",
+                          description: reason instanceof Error ? reason.message : String(reason),
+                          variant: "warning",
+                        });
+                      });
+                    }}
+                  >
+                    Pisahkan laporan simulasi
+                  </Button>
+                )}
 
                 {/* Kotak hasil Analisis AI per laporan */}
                 <div className="mt-3 rounded-xl border border-[#0B3A5B]/15 bg-[#EEF3F6] p-3 text-xs">
