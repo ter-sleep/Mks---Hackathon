@@ -12,6 +12,7 @@ Hasil ini hanya memuat pemeriksaan yang benar-benar dijalankan. Pembuatan konfig
 | Arsip selesai dan rekap — build | **Lulus, 14 Desember 2026** | TypeScript dan Vite production build. Tampilan arsip, perubahan status dengan Firebase nyata, dan refresh lintas sesi belum diuji di browser. |
 | Pengiriman laporan lokal di browser | **Lulus, simulasi saja** | Form contoh, GPS ditolak/lokasi luar Makassar, pilihan manual, dan fallback uncertain diperiksa. Tidak memverifikasi Firebase, Gemini, atau penyimpanan persisten. |
 | Kompresi foto dan viewport browser | **Lulus, browser simulasi** | Pada viewport 390×844, gambar PNG uji 2.939 KiB terkompresi menjadi JPEG 630 KiB. Ini bukan uji perangkat ponsel fisik. |
+| Ganti kamera | **Lulus, browser dengan stream sintetis** | Kamera belakang ke depan dan sebaliknya, pemulihan saat perpindahan gagal, pemotretan, pelepasan stream, dan tombol tersembunyi ketika hanya satu kamera. Belum diuji di ponsel fisik. |
 | Akses langsung `/dashboard` tanpa konfigurasi/login | **Lulus, browser lokal** | Dialihkan ke `/login`. Pemeriksaan Firestore Security Rules dan akun Firebase tanpa peran tetap belum diuji. |
 | Pratinjau dan pemisahan simulasi | **Historis, browser lokal** | Pemisahan diuji pada pratinjau petugas yang lama. Setelah perubahan akses, `/pratinjau` dialihkan ke `/peta`; pengalihan baru belum diuji di browser. |
 | `npm run lint` | **Belum dijalankan** | ESLint belum tersedia di dependensi project. |

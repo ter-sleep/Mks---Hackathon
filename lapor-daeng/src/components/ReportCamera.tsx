@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera } from "lucide-react";
+import { Camera, SwitchCamera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,9 +12,27 @@ import {
 } from "@/components/ui/dialog";
 
 type CameraSession = { stream?: MediaStream };
+const defaultCamera = { facingMode: { ideal: "environment" } };
 
 function stopCamera(session: CameraSession | null) {
   session?.stream?.getTracks().forEach((track) => track.stop());
+}
+
+async function getSwitchTarget(track: MediaStreamTrack): Promise<MediaTrackConstraints | null> {
+  const { deviceId, facingMode } = track.getSettings();
+  let cameras: MediaDeviceInfo[] = [];
+  try {
+    cameras = (await navigator.mediaDevices.enumerateDevices()).filter(({ kind }) => kind === "videoinput");
+  } catch (reason) {
+    console.warn("Daftar kamera tidak tersedia.", reason);
+  }
+  if (cameras.length === 1) return null;
+  if (facingMode === "user" || facingMode === "environment") {
+    return { facingMode: { exact: facingMode === "user" ? "environment" : "user" } };
+  }
+  const current = cameras.findIndex((camera) => camera.deviceId === deviceId);
+  const next = cameras[(current + 1) % cameras.length]?.deviceId;
+  return cameras.length > 1 && next && next !== deviceId ? { deviceId: { exact: next } } : null;
 }
 
 function cameraError(reason: unknown) {
@@ -40,6 +58,7 @@ export function ReportCamera({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [open, setOpen] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [switchTarget, setSwitchTarget] = useState<MediaTrackConstraints | null>(null);
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState("");
@@ -57,24 +76,28 @@ export function ReportCamera({
       void video.play().catch((reason: unknown) => {
         if (sessionRef.current !== session) return;
         stopCamera(session);
+        sessionRef.current = null;
         setStream(null);
         setReady(false);
+        setSwitchTarget(null);
         setError(cameraError(reason));
       });
       return () => { video.srcObject = null; };
     }
   }, [stream]);
 
-  const handleOpenChange = async (nextOpen: boolean) => {
-    setOpen(nextOpen);
+  const resetCamera = () => {
     stopCamera(sessionRef.current);
     sessionRef.current = null;
     setStream(null);
+    setSwitchTarget(null);
     setReady(false);
     setCapturing(false);
     setError("");
-    if (!nextOpen) return;
+  };
 
+  const startCamera = async (target: MediaTrackConstraints, previous?: MediaTrackConstraints) => {
+    resetCamera();
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setError("Kamera web memerlukan browser yang mendukung dan alamat HTTPS atau localhost. Pilih foto dari galeri jika kamera tidak tersedia.");
       return;
@@ -82,19 +105,52 @@ export function ReportCamera({
 
     const session: CameraSession = {};
     sessionRef.current = session;
+    let activeStream: MediaStream;
     try {
-      session.stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: "environment" } },
-      });
-      if (sessionRef.current !== session) {
-        stopCamera(session);
+      activeStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: target });
+    } catch (reason) {
+      if (sessionRef.current !== session) return;
+      if (!previous) {
+        setError(cameraError(reason));
         return;
       }
-      setStream(session.stream);
-    } catch (reason) {
-      if (sessionRef.current === session) setError(cameraError(reason));
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: previous });
+      } catch (restoreError) {
+        if (sessionRef.current === session) setError(cameraError(restoreError));
+        return;
+      }
+      if (sessionRef.current === session) {
+        setError("Tidak bisa beralih ke kamera lain. Kamera sebelumnya tetap digunakan.");
+      }
     }
+
+    session.stream = activeStream;
+    if (sessionRef.current !== session) {
+      stopCamera(session);
+      return;
+    }
+    setStream(activeStream);
+    const [track] = activeStream.getVideoTracks();
+    if (track) {
+      const next = await getSwitchTarget(track);
+      if (sessionRef.current === session) setSwitchTarget(next);
+    }
+  };
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (nextOpen) void startCamera(defaultCamera);
+    else resetCamera();
+  };
+
+  const switchCamera = () => {
+    const track = sessionRef.current?.stream?.getVideoTracks()[0];
+    if (!track || !switchTarget) return;
+    const { deviceId, facingMode } = track.getSettings();
+    const previous = deviceId ? { deviceId: { exact: deviceId } } :
+      facingMode ? { facingMode: { exact: facingMode } } : defaultCamera;
+    void startCamera(switchTarget, previous);
   };
 
   const capturePhoto = () => {
@@ -125,7 +181,7 @@ export function ReportCamera({
         setError("Foto tidak dapat disimpan. Coba ambil ulang atau pilih foto dari galeri.");
         return;
       }
-      void handleOpenChange(false);
+      handleOpenChange(false);
       onPhoto(new File([blob], "foto-laporan.jpg", { type: blob.type }));
     }, "image/jpeg", 0.9);
   };
@@ -166,6 +222,12 @@ export function ReportCamera({
           </p>
         )}
         <DialogFooter>
+          {switchTarget && (
+            <Button type="button" variant="outline" disabled={!ready || capturing} onClick={switchCamera}>
+              <SwitchCamera className="h-4 w-4" aria-hidden="true" />
+              Ganti kamera
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
             Batal
           </Button>

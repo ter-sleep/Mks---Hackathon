@@ -22,8 +22,9 @@ Mode simulasi tidak memerlukan file `.env.local` dan memakai laporan contoh berl
 Form menyediakan tombol **Ambil foto** dan **Pilih dari galeri** secara
 terpisah. **Ambil foto** meminta izin kamera dan menampilkan pratinjau langsung;
 tekan **Potret** untuk memakai foto. Kamera web membutuhkan HTTPS atau
-`http://localhost`. Jika izin ditolak atau kamera tidak tersedia, pilih dari
-galeri. Foto JPG, PNG, atau WEBP maksimal 12 MB.
+`http://localhost`. Jika browser menyediakan lebih dari satu kamera, gunakan
+**Ganti kamera** untuk beralih tanpa menutup pratinjau. Jika izin ditolak atau
+kamera tidak tersedia, pilih dari galeri. Foto JPG, PNG, atau WEBP maksimal 12 MB.
 Nama kondisi dan alamat perkiraan pada contoh menggambarkan skenario simulasi,
 bukan bukti kejadian atau alamat yang telah diverifikasi di lapangan.
 Saat Firebase belum dikonfigurasi, Peta Warga (`/peta`) menampilkan titik
