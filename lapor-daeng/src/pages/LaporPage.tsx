@@ -31,6 +31,7 @@ import { useToast } from "@/components/ui/toast";
 import { SubmitReportResult, useResilience } from "@/context/ResilienceContext";
 import { MAKASSAR_CENTER } from "@/data/mockIssues";
 import { MOCK_PHOTOS } from "@/data/mockPhotos";
+import { analyzePhoto, uncertainAnalysis } from "@/lib/analysis";
 import { isMakassarLocation } from "@/lib/makassar";
 import { cn } from "@/lib/utils";
 import type { IssueCategory } from "@/types/resilience";
@@ -60,7 +61,7 @@ export function LaporPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setFormError("Mohon unggah berkas foto (JPG, PNG, atau WEBP).");
       return;
     }
@@ -149,7 +150,7 @@ export function LaporPage() {
     applyLocation(draftCoords, "Titik pilihan di peta");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!photoUrl) {
       setFormError(
@@ -173,7 +174,10 @@ export function LaporPage() {
     setFormError("");
     setIsAnalyzing(true);
 
-    window.setTimeout(() => {
+    try {
+      const aiAnalysis = photoUrl.startsWith("data:image/svg+xml;")
+        ? uncertainAnalysis(category)
+        : await analyzePhoto(photoUrl, category);
       const result = submitCitizenReport({
         photoUrl,
         photoName,
@@ -182,8 +186,7 @@ export function LaporPage() {
         address,
         district: "Belum ditentukan",
         category,
-      });
-      setIsAnalyzing(false);
+      }, aiAnalysis);
       setSubmittedResult(result);
       showToast({
         title: `Laporan ${result.ticketNumber} terkirim`,
@@ -192,7 +195,9 @@ export function LaporPage() {
           : `Masuk sebagai titik baru ${result.pointName} (Data SIMULASI).`,
         variant: "success",
       });
-    }, 1050);
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   const handleReset = () => {
@@ -597,8 +602,8 @@ export function LaporPage() {
             <p className="flex items-start justify-center gap-1.5 pt-1 text-center text-[11px] leading-snug text-[#5B6B7B]">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B3A5B]" />
               <span>
-                Identitas Anda hanya terlihat oleh petugas berwenang. Lokasi di
-                peta publik dikaburkan.
+                Foto dikirim ke Gemini untuk analisis awal. Hindari memotret
+                wajah, pelat nomor, dan informasi pribadi.
               </span>
             </p>
           </form>

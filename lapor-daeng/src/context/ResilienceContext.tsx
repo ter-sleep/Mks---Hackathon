@@ -32,7 +32,7 @@ interface ResilienceContextValue {
     category: IssueCategory,
     visualFinding: string
   ) => void;
-  submitCitizenReport: (input: NewReportInput) => SubmitReportResult;
+  submitCitizenReport: (input: NewReportInput, aiAnalysis: AIAnalysis) => SubmitReportResult;
 }
 
 const ResilienceContext = createContext<ResilienceContextValue | null>(null);
@@ -55,14 +55,6 @@ function formatNowWita(): string {
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
   return `Hari ini, ${hh}:${mm} WITA`;
-}
-
-function generateSimulatedAiAnalysis(input: NewReportInput): AIAnalysis {
-  return {
-    category: input.category,
-    visualFinding: "Foto belum diperiksa. Menunggu verifikasi petugas.",
-    isUncertain: true,
-  };
 }
 
 export function ResilienceProvider({
@@ -166,11 +158,10 @@ export function ResilienceProvider({
     );
   };
 
-  const submitCitizenReport = (input: NewReportInput): SubmitReportResult => {
+  const submitCitizenReport = (input: NewReportInput, aiAnalysis: AIAnalysis): SubmitReportResult => {
     const seq = ticketSeq;
     setTicketSeq((s) => s + 1);
     const ticketNumber = `LD-2026-${String(seq).padStart(5, "0")}`;
-    const aiAnalysis = generateSimulatedAiAnalysis(input);
 
     // Cari apakah ada titik yang sama (kategori sama & jarak <= 350 m) untuk digabung
     const nearbyPoint = issues.find(
