@@ -1,19 +1,19 @@
-# Makassar Resilience AI
+# Lapor Daeng
 Triase laporan sampah dan drainase untuk petugas. Makassar Hackathon 2026, track Public Services.
 
-> Status: tahap persiapan. Belum ada fitur yang berjalan atau diuji.
+## Status
+Prototipe antarmuka. Analisis AI, data, dan login masih **SIMULASI**: belum ada Gemini maupun database, dan data hilang saat halaman dimuat ulang.
 
-## Masalah
-Laporan masuk per tiket, penanganan butuh gambaran per lokasi (hipotesis, perlu validasi OPD).
+## Menjalankan
+    npm ci
+    npm run dev
+    npm run build
 
-## Fitur MVP
-Lihat [docs/PRD.md](docs/PRD.md).
-
-## Stack
-Next.js, TypeScript, Tailwind CSS, Gemini API, Firebase, Leaflet + OpenStreetMap.
+## Rencana
+[docs/PRD.md](docs/PRD.md) dan [docs/PROMPTS.md](docs/PROMPTS.md).
 
 ## Deklarasi alat
-Google Antigravity, GitHub Copilot, Claude (riset dan dokumen). Perbarui sesuai pemakaian nyata.
+Google Antigravity, GitHub Copilot, Claude. Lengkapi dengan alat yang dipakai membuat prototipe.
 
 ## Tim
 Muh. Ikram Hamka (Hustler), Divia Vilsya Salsyabila R. (Hipster), Alya Nurul Ain (Hacker)
