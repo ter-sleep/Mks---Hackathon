@@ -15,10 +15,12 @@ Hasil ini hanya memuat pemeriksaan yang benar-benar dijalankan. Pembuatan konfig
 | Akses langsung `/dashboard` tanpa konfigurasi/login | **Lulus, browser lokal** | Dialihkan ke `/login`. Pemeriksaan Firestore Security Rules dan akun Firebase tanpa peran tetap belum diuji. |
 | Pratinjau dan pemisahan simulasi | **Historis, browser lokal** | Pemisahan diuji pada pratinjau petugas yang lama. Setelah perubahan akses, `/pratinjau` dialihkan ke `/peta`; pengalihan baru belum diuji di browser. |
 | `npm run lint` | **Belum dijalankan** | ESLint belum tersedia di dependensi project. |
-| Firebase Emulator/Security Rules | **Belum dijalankan** | Butuh Firebase CLI dan emulator; jangan menyimpulkan aturan telah lolos validasi emulator. |
+| Firebase Emulator/Security Rules | **Terblokir, 14 Desember 2026** | `npm run test:rules` dicoba; unduhan emulator ditolak proxy jaringan (403). Tes batch empat dokumen tanpa login, privasi, batas foto, persetujuan, dan Rules lama belum dijalankan. |
 | Uji ponsel fisik dan Firebase Hosting | **Belum dijalankan** | Belum ada project/config Firebase tim atau deployment. |
 | Arsip selesai dan rekap penanganan | **Belum dijalankan** | Cek perpindahan dari peta dan daftar aktif petugas, penyimpanan setelah refresh, pembukaan kembali dari arsip, dan rekap minggu/bulan/tahun dalam WITA. |
 | Filter batas kecamatan dan latar halaman laporan | **Belum dijalankan** | Periksa 15 kecamatan, zoom dan reset peta, serta tampilan desktop dan ponsel. Data batas sudah diperiksa mencakup 15 kecamatan dengan poligon tertutup. |
+| Pesan kegagalan pengiriman dan build | **Lulus, 14 Desember 2026** | 21 tes unit dan build berhasil; 4 tes Rules dilewati karena emulator tidak berjalan. Bukan bukti pengiriman ke Firebase nyata. |
+| Latar pinisi bersama | **Lulus, browser lokal** | Halaman login pada desktop dan Cara Kerja pada viewport 390×844 menampilkan satu latar yang tidak menangkap klik, tanpa overflow horizontal. Bukan uji ponsel fisik. |
 
 ## Kriteria F1–F7 PRD
 

@@ -46,6 +46,34 @@ Laporan asli menyimpan foto (JPEG, maksimum 650 KiB) pada dokumen `reportPhotos`
 
 Untuk memperbarui aplikasi yang sudah dikonfigurasi, **publikasikan `firestore.rules` versi baru sebelum merilis frontend**: pengiriman baru menulis titik publik dalam batch yang sama. Laporan yang dikirim sebelum pembaruan tidak dipublikasikan otomatis.
 
+### Jika pengiriman ditolak dengan “Missing or insufficient permissions”
+
+Pengiriman warga menulis `issues`, `privateReports`, `reportPhotos`, dan
+`publicPoints` dalam satu batch. Jika satu dokumen ditolak, **tidak ada laporan
+yang tersimpan**; jangan mengubah database menjadi terbuka atau mewajibkan
+warga login sebagai petugas.
+
+1. Di Firebase Console, pilih project yang sama dengan `VITE_FIREBASE_PROJECT_ID`
+   di konfigurasi lokal aplikasi.
+2. Buka **Firestore Database > Rules**, salin seluruh isi `firestore.rules`
+   terbaru dari folder `lapor-daeng`, lalu klik **Publish**. Pastikan aturan
+   `publicPoints` ikut dipublikasikan.
+3. Jika masih ditolak, periksa metrik permintaan **App Check** untuk Firestore
+   serta konfigurasi reCAPTCHA/domain yang digunakan, termasuk pengembangan
+   lokal. Jangan membagikan token debug atau menonaktifkan perlindungan.
+4. Muat ulang aplikasi dan kirim sekali lagi. Hanya layar sukses dengan nomor
+   tiket yang menandakan laporan tersimpan. Foto dan isian tidak dihapus saat gagal.
+
+Tes aturan dapat dijalankan secara lokal dengan `npm run test:rules`; script
+memakai project demo dan tidak menulis ke database produksi. Alat tes memerlukan
+Node.js 24.12 atau lebih baru, Java 21 atau lebih baru, dan unduhan emulator
+dari layanan Firebase. `npm test` melewati tes aturan jika
+emulator tidak berjalan; hasil itu bukan bukti Rules telah lulus.
+
+Latar laut dan kapal pinisi dipakai bersama pada semua halaman, termasuk login,
+Cara Kerja, serta dashboard. Ilustrasi dekoratif tidak menangkap klik dan tidak
+memakai layanan gambar eksternal.
+
 Menu **Dashboard** dan tombol di halaman **Cara Kerja** mengarah ke `/peta`
 untuk warga. Hanya akun dengan peran petugas terverifikasi yang melihat
 **Dashboard Petugas** dan tautan ke `/dashboard`.

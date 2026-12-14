@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FirebaseError } from "firebase/app";
 import { analysisSchema, uncertainAnalysis } from "@/lib/analysis";
 import { completionHistory, completionSummary } from "@/lib/completion";
 import { getDistrictBoundary } from "@/lib/districts";
@@ -6,6 +7,7 @@ import { isMakassarLocation } from "@/lib/makassar";
 import { MAX_PHOTO_BYTES } from "@/lib/photo";
 import { publicPointSchema, toPublicGrid } from "@/lib/publicPoints";
 import { issueSchema } from "@/lib/reportStore";
+import { reportSubmissionError } from "@/lib/reportErrors";
 import { calculateIssueScore, DEFAULT_WEIGHTS, formatRecurrenceText } from "@/lib/utils";
 import { INITIAL_ISSUE_POINTS, MAKASSAR_DISTRICTS } from "@/data/mockIssues";
 import { daysSince, distanceMeters, findNearestIssue, splitSimulationPoint, statusAfterReport } from "@/lib/triage";
@@ -16,6 +18,21 @@ describe("rekap penyelesaian", () => {
   const completion = (timestampIso: string, reportCount = 2) => ({
     id: timestampIso, status: "Selesai" as const, timestamp: "WITA",
     timestampIso, reportCount, actor: "Petugas", note: "Selesai",
+  });
+
+  describe("kesalahan pengiriman laporan", () => {
+    it("explains rejected storage permissions without asking citizens to become officers", () => {
+      const message = reportSubmissionError(new FirebaseError("permission-denied", "Missing or insufficient permissions."));
+      expect(message).toContain("Laporan belum tersimpan");
+      expect(message).toContain("firestore.rules");
+      expect(message).toContain("App Check");
+      expect(message).toContain("Warga tidak perlu login");
+    });
+
+    it("distinguishes connection failures and preserves other error messages", () => {
+      expect(reportSubmissionError(new FirebaseError("unavailable", "Offline"))).toContain("koneksi internet");
+      expect(reportSubmissionError(new Error("Foto terlalu besar"))).toBe("Foto terlalu besar");
+    });
   });
 
   it("uses Monday and WITA calendar boundaries, excluding future completions", () => {
