@@ -229,7 +229,7 @@ export async function writeCitizenReport(
     componentReasons: {
       severity: "Menunggu verifikasi petugas",
       reporters: "1 laporan warga",
-      recurring: "Belum tercatat sebagai titik kambuh",
+      recurring: "Belum tercatat sebagai titik yang muncul kembali",
       age: "Laporan baru",
       publicFacility: "Belum dihitung",
     },

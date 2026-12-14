@@ -2,9 +2,18 @@ import { describe, expect, it } from "vitest";
 import { analysisSchema, uncertainAnalysis } from "@/lib/analysis";
 import { isMakassarLocation } from "@/lib/makassar";
 import { MAX_PHOTO_BYTES } from "@/lib/photo";
-import { calculateIssueScore, DEFAULT_WEIGHTS } from "@/lib/utils";
+import { calculateIssueScore, DEFAULT_WEIGHTS, formatRecurrenceText } from "@/lib/utils";
 import { INITIAL_ISSUE_POINTS } from "@/data/mockIssues";
 import { daysSince, distanceMeters, findNearestIssue, splitSimulationPoint, statusAfterReport } from "@/lib/triage";
+
+describe("recurrence wording", () => {
+  it("updates legacy system wording without changing unrelated words", () => {
+    expect(formatRecurrenceText("kambuh, Kambuh, KAMBUH, terkambuh")).toBe(
+      "muncul kembali, Muncul kembali, MUNCUL KEMBALI, terkambuh"
+    );
+    expect(formatRecurrenceText("Belum dilaporkan")).toBe("Belum dilaporkan");
+  });
+});
 
 describe("contoh laporan simulasi", () => {
   it("uses descriptive names and identifies approximate addresses as simulations", () => {

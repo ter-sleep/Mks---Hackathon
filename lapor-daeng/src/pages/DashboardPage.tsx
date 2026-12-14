@@ -30,7 +30,7 @@ import { useResilience } from "@/context/ResilienceContext";
 import { MAKASSAR_DISTRICTS } from "@/data/mockIssues";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { daysSince } from "@/lib/triage";
-import { calculateIssueScore, cn, getPriorityMeta } from "@/lib/utils";
+import { calculateIssueScore, cn, formatRecurrenceText, getPriorityMeta } from "@/lib/utils";
 import type { IssueStatus } from "@/types/resilience";
 
 export function DashboardPage() {
@@ -284,9 +284,9 @@ export function DashboardPage() {
             <Switch
               checked={onlyRecurring}
               onCheckedChange={setOnlyRecurring}
-              aria-label="Hanya yang kambuh"
+              aria-label="Hanya yang muncul kembali"
             />
-            <span>Hanya yang kambuh</span>
+            <span>Hanya yang muncul kembali</span>
           </label>
         </div>
       </div>
@@ -324,7 +324,7 @@ export function DashboardPage() {
 
         <div className="rounded-2xl border-2 border-[#F2A900]/50 bg-[#FEF6E0]/75 p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-[#7D5600]">
-            <span>Titik kambuh</span>
+            <span>Titik muncul kembali</span>
             <RotateCcw className="h-4 w-4 text-[#9A6B00]" />
           </div>
           <p className="mt-2 font-serif text-3xl font-extrabold text-[#0B3A5B]">
@@ -408,7 +408,7 @@ export function DashboardPage() {
                     </p>
                     <p className="mt-1 text-sm text-[#5B6B7B]">
                       Ubah pilihan kecamatan, kategori, status, atau matikan
-                      filter kambuh untuk melihat titik lain.
+                      filter muncul kembali untuk melihat titik lain.
                     </p>
                     <Button
                       type="button"
@@ -516,9 +516,9 @@ export function DashboardPage() {
 
                                 <td className="px-3.5 py-3 align-top text-xs leading-relaxed text-[#0B3A5B]">
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <span>{pt.reasonSummary}</span>
+                                    <span>{formatRecurrenceText(pt.reasonSummary)}</span>
                                     {pt.isRecurring && (
-                                      <Badge variant="high">Kambuh</Badge>
+                                      <Badge variant="high">Muncul kembali</Badge>
                                     )}
                                   </div>
                                 </td>

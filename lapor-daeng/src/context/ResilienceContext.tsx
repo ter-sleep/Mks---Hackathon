@@ -293,7 +293,7 @@ export function ResilienceProvider({
           const nextReasonParts = [`${nextCount} pelapor`];
           const daysOpen = reopensClosed ? 0
             : pt.openedAt ? daysSince(pt.openedAt, new Date()) : pt.daysOpen;
-          if (nextRecurring) nextReasonParts.push("kambuh");
+          if (nextRecurring) nextReasonParts.push("muncul kembali");
           if (daysOpen >= 3) nextReasonParts.push(`${daysOpen} hari terbuka`);
 
           return {
@@ -313,7 +313,7 @@ export function ResilienceProvider({
               ...pt.componentReasons,
               reporters: `${nextCount} laporan warga digabung dalam radius klaster`,
               recurring: nextRecurring
-                ? "Titik kambuh — dilaporkan kembali setelah sebelumnya Selesai"
+                ? "Titik muncul kembali — dilaporkan kembali setelah sebelumnya Selesai"
                 : pt.componentReasons.recurring,
             },
             reports: updatedReports,
@@ -325,7 +325,7 @@ export function ResilienceProvider({
                 timestamp: formatNowWita(),
                 actor: "Sistem Triase",
                 note: reopensClosed
-                  ? `Laporan ${ticketNumber} digabung dan menandai titik ini KAMBUH.`
+                  ? `Laporan ${ticketNumber} digabung dan menandai titik ini MUNCUL KEMBALI.`
                   : `Laporan baru ${ticketNumber} digabung ke titik klaster ini.`,
               },
             ],
@@ -374,7 +374,7 @@ export function ResilienceProvider({
       componentReasons: {
         severity: "Menunggu verifikasi petugas",
         reporters: "1 pelapor warga (laporan baru)",
-        recurring: "Belum tercatat sebagai titik kambuh",
+        recurring: "Belum tercatat sebagai titik yang muncul kembali",
         age: "Baru dilaporkan hari ini (< 1 hari)",
         publicFacility: "Estimasi jarak fasilitas publik di sekitar titik",
       },

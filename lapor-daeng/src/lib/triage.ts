@@ -66,7 +66,7 @@ export function splitSimulationPoint(point: IssuePoint, reportId: string, newId:
     componentReasons: {
       severity: "Menunggu verifikasi petugas",
       reporters: "1 laporan dipisahkan petugas",
-      recurring: "Belum tercatat sebagai titik kambuh",
+      recurring: "Belum tercatat sebagai titik yang muncul kembali",
       age: report.submittedAtIso ? "Dihitung dari tanggal laporan" : "Tanggal laporan contoh tidak tersedia",
       publicFacility: "Belum dihitung",
     },

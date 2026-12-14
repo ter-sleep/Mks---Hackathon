@@ -38,6 +38,7 @@ import { useResilience } from "@/context/ResilienceContext";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import {
   cn,
+  formatRecurrenceText,
   getComponentContribution,
   getPriorityMeta,
 } from "@/lib/utils";
@@ -147,7 +148,7 @@ export function PointDetailPanel({
     },
     {
       key: "recurring",
-      label: "Kambuh",
+      label: "Muncul kembali",
       weight: weights.recurring,
       value: point.components.recurring,
       reason: point.componentReasons.recurring,
@@ -267,7 +268,7 @@ export function PointDetailPanel({
               {point.isRecurring && (
                 <Badge variant="high">
                   <RotateCcw className="h-3 w-3" />
-                  Kambuh
+                  Muncul kembali
                 </Badge>
               )}
               {point.verifiedByOfficer && (
@@ -391,7 +392,7 @@ export function PointDetailPanel({
                         style={{ width: `${pctOfComponent}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-[#5B6B7B]">{row.reason}</p>
+                    <p className="text-[11px] text-[#5B6B7B]">{formatRecurrenceText(row.reason)}</p>
                   </div>
                 );
               })}
@@ -447,7 +448,7 @@ export function PointDetailPanel({
                       <span className="font-medium text-[#0B3A5B]">
                         {item.actor}:
                       </span>{" "}
-                      {item.note}
+                      {item.actor === "Sistem Triase" ? formatRecurrenceText(item.note) : item.note}
                     </p>
                   </li>
                 ))}

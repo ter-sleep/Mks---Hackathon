@@ -62,9 +62,9 @@ const THREE_DIFFERENTIATORS = [
   },
   {
     number: "2",
-    title: "Tandai kambuh",
+    title: "Tandai muncul kembali",
     icon: RotateCcw,
-    body: "Titik yang dilaporkan lagi setelah berstatus selesai otomatis ditandai Kambuh sehingga pola masalah berulang lebih cepat terlihat untuk perbaikan permanen.",
+    body: "Titik yang dilaporkan lagi setelah berstatus selesai otomatis ditandai Muncul kembali sehingga pola masalah berulang lebih cepat terlihat untuk perbaikan permanen.",
   },
   {
     number: "3",

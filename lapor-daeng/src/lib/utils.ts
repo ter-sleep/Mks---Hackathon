@@ -6,6 +6,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function formatRecurrenceText(text: string): string {
+  return text.replace(/\bkambuh\b/gi, (match) => {
+    if (match === match.toUpperCase()) return "MUNCUL KEMBALI";
+    if (match[0] === match[0].toUpperCase()) return "Muncul kembali";
+    return "muncul kembali";
+  });
+}
+
 export const DEFAULT_WEIGHTS: WeightConfig = {
   severity: 35,
   reporters: 25,

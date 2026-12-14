@@ -24,7 +24,7 @@ const initialIssuePoints: IssuePoint[] = [
     category: "Drainase",
     status: "Diverifikasi",
     isRecurring: true,
-    reasonSummary: "4 pelapor, kambuh",
+    reasonSummary: "4 pelapor, muncul kembali",
     daysOpen: 4,
     verifiedByOfficer: true,
     components: {
@@ -37,7 +37,7 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Petugas mengonfirmasi sumbatan padat & air meluap ke bahu jalan",
       reporters: "4 laporan warga berbeda digabung dalam radius 80 m",
-      recurring: "Titik kambuh — pernah berstatus Selesai 3 minggu lalu",
+      recurring: "Titik muncul kembali — pernah berstatus Selesai 3 minggu lalu",
       age: "Terbuka selama 4 hari sejak laporan pertama klaster ini",
       publicFacility: "±180 m dari Puskesmas & koridor akses umum",
     },
@@ -56,7 +56,7 @@ const initialIssuePoints: IssuePoint[] = [
         status: "Baru",
         timestamp: "09 Des 2026, 16:15 WITA",
         actor: "Sistem Triase",
-        note: "3 laporan susulan digabung; otomatis ditandai KAMBUH.",
+        note: "3 laporan susulan digabung; otomatis ditandai MUNCUL KEMBALI.",
       },
       {
         id: "h-a-3",
@@ -150,7 +150,7 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Tumpukan meluber keluar bak kontainer berdasarkan foto warga",
       reporters: "2 pelapor berbeda dengan tingkat keparahan visual tinggi",
-      recurring: "Belum tercatat sebagai titik kambuh",
+      recurring: "Belum tercatat sebagai titik yang muncul kembali",
       age: "Laporan terbuka selama 3 hari tanpa perubahan status selesai",
       publicFacility: "Berdekatan langsung dengan area kampus & halte umum",
     },
@@ -219,7 +219,7 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Genangan ringan di tepi saluran, lalu lintas tetap lancar",
       reporters: "Baru 1 pelapor unik pada titik ini",
-      recurring: "Belum tercatat sebagai titik kambuh",
+      recurring: "Belum tercatat sebagai titik yang muncul kembali",
       age: "Laporan masuk 2 hari lalu",
       publicFacility: "±150 m dari sekolah dasar setempat",
     },
@@ -260,7 +260,7 @@ const initialIssuePoints: IssuePoint[] = [
     category: "Sampah",
     status: "Ditangani",
     isRecurring: true,
-    reasonSummary: "5 pelapor, kambuh, dekat pasar",
+    reasonSummary: "5 pelapor, muncul kembali, dekat pasar",
     daysOpen: 2,
     verifiedByOfficer: true,
     components: {
@@ -273,7 +273,7 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Volume sampah organik dan plastik menutup separuh bahu jalan",
       reporters: "5 pelapor berbeda di area akses pasar",
-      recurring: "Titik kambuh berulang tiap pekan pasca-pengangkutan",
+      recurring: "Titik muncul kembali tiap pekan pasca-pengangkutan",
       age: "Terbuka 2 hari sebelum tim armada ditugaskan",
       publicFacility: "Berada langsung di zona Pasar Tradisional Terong",
     },
@@ -327,7 +327,7 @@ const initialIssuePoints: IssuePoint[] = [
     category: "Drainase",
     status: "Baru",
     isRecurring: true,
-    reasonSummary: "3 pelapor, kambuh, dekat puskesmas",
+    reasonSummary: "3 pelapor, muncul kembali, dekat puskesmas",
     daysOpen: 3,
     verifiedByOfficer: false,
     components: {
@@ -340,7 +340,7 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Aliran terhambat limbah plastik & lumpur di simpang jalan",
       reporters: "3 laporan warga berbeda dalam 24 jam terakhir",
-      recurring: "Titik kambuh — sudah 2 kali selesai dalam 2 bulan terakhir",
+      recurring: "Titik muncul kembali — sudah 2 kali selesai dalam 2 bulan terakhir",
       age: "Terbuka 3 hari",
       publicFacility: "±100 m dari akses Puskesmas Antang",
     },
@@ -351,7 +351,7 @@ const initialIssuePoints: IssuePoint[] = [
         status: "Baru",
         timestamp: "09 Des 2026, 17:10 WITA",
         actor: "Sistem Triase",
-        note: "Ditandai kambuh otomatis dari riwayat klaster Manggala.",
+        note: "Ditandai muncul kembali secara otomatis dari riwayat klaster Manggala.",
       },
     ],
     reports: [
@@ -393,7 +393,7 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Genangan di jalur pejalan kaki menuju gerbang sekolah",
       reporters: "2 pelapor warga setempat",
-      recurring: "Laporan baru, belum pernah kambuh",
+      recurring: "Laporan baru, belum pernah muncul kembali",
       age: "Terbuka 4 hari (ambang usia maksimal)",
       publicFacility: "Berada tepat di depan kompleks sekolah negeri",
     },
@@ -453,7 +453,7 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Tumpukan sampah rumah tangga belum terangkut",
       reporters: "3 laporan warga di RT sekitar",
-      recurring: "Bukan titik kambuh",
+      recurring: "Bukan titik yang muncul kembali",
       age: "Terbuka 4 hari sejak laporan pertama",
       publicFacility: "Berdekatan dengan Sekolah Dasar Pampang",
     },
@@ -506,7 +506,7 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Tempat sampah taman penuh setelah akhir pekan",
       reporters: "2 pelapor pengunjung taman",
-      recurring: "Belum pernah berstatus kambuh",
+      recurring: "Belum pernah berstatus muncul kembali",
       age: "Terbuka 2 hari",
       publicFacility: "Berada di area ruang terbuka publik kota",
     },
@@ -559,11 +559,11 @@ const initialIssuePoints: IssuePoint[] = [
     componentReasons: {
       severity: "Sumbatan ringan sudah dibersihkan tim kelurahan",
       reporters: "1 pelapor warga",
-      recurring: "Belum kambuh",
+      recurring: "Belum muncul kembali",
       age: "Selesai dalam 1 hari kerja",
       publicFacility: "Kawasan permukiman warga",
     },
-    officerNotes: "Pembersihan selesai; dipantau 14 hari ke depan untuk deteksi kambuh.",
+    officerNotes: "Pembersihan selesai; dipantau 14 hari ke depan untuk mendeteksi jika masalah muncul kembali.",
     statusHistory: [
       {
         id: "h-td-1",

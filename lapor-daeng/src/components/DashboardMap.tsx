@@ -7,7 +7,7 @@ import {
   useMap,
 } from "react-leaflet";
 import { MAKASSAR_CENTER, MAKASSAR_ZOOM } from "@/data/mockIssues";
-import { getPriorityMeta } from "@/lib/utils";
+import { formatRecurrenceText, getPriorityMeta } from "@/lib/utils";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import type { IssuePoint } from "@/types/resilience";
 
@@ -92,7 +92,7 @@ export function DashboardMap({
                   <p className="text-[#5B6B7B]">
                     {pt.district} • {pt.category}
                   </p>
-                  <p className="font-medium">Alasan: {pt.reasonSummary}</p>
+                  <p className="font-medium">Alasan: {formatRecurrenceText(pt.reasonSummary)}</p>
                   <p className="text-[11px] italic text-[#5B6B7B]">
                     Lokasi publik dikaburkan (radius klaster)
                   </p>

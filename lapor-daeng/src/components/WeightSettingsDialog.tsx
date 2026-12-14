@@ -39,7 +39,7 @@ const WEIGHT_FIELDS: Array<{
   },
   {
     key: "recurring",
-    label: "Kambuh",
+    label: "Muncul kembali",
     hint: "Titik bermasalah lagi setelah sebelumnya berstatus Selesai",
   },
   {
