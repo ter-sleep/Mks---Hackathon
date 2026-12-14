@@ -3,6 +3,18 @@ import { analysisSchema, uncertainAnalysis } from "@/lib/analysis";
 import { isMakassarLocation } from "@/lib/makassar";
 import { MAX_PHOTO_BYTES } from "@/lib/photo";
 import { calculateIssueScore, DEFAULT_WEIGHTS } from "@/lib/utils";
+import { INITIAL_ISSUE_POINTS } from "@/data/mockIssues";
+
+describe("contoh laporan simulasi", () => {
+  it("uses descriptive names and identifies approximate addresses as simulations", () => {
+    for (const point of INITIAL_ISSUE_POINTS) {
+      expect(point.name).not.toMatch(/^(Drainase|Sampah) [A-Z]$/);
+      expect(point.address).toContain(point.district);
+      expect(point.address).toMatch(/simulasi/i);
+      expect(point.simulation).toBe(true);
+    }
+  });
+});
 
 describe("report validation and fallback", () => {
   it("accepts only the bounded analysis fields and known categories", () => {
