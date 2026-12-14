@@ -349,9 +349,7 @@ export function LaporPage() {
 
             <div className="flex flex-col gap-2 pt-1">
               <Button asChild size="lg" className="w-full">
-                <Link to={isDemoMode ? "/pratinjau" : "/dashboard"}>
-                  {isDemoMode ? "Lihat pratinjau simulasi" : "Lihat di Dashboard Petugas"}
-                </Link>
+                <Link to="/peta">Lihat Peta Warga</Link>
               </Button>
               <Button
                 type="button"
@@ -651,7 +649,7 @@ export function LaporPage() {
               <span>
                 {isDemoMode
                   ? "Mode simulasi tidak menyimpan laporan secara permanen."
-                  : "Foto dikirim ke Gemini untuk analisis awal."}{" "}
+                  : "Foto dikirim ke Gemini untuk analisis awal. Peta Warga hanya menampilkan kategori dan lokasi perkiraan, bukan lokasi persis."}{" "}
                 Hindari memotret wajah, pelat nomor, dan informasi pribadi.
               </span>
             </p>

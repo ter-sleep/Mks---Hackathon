@@ -7,7 +7,8 @@ import { useAuth } from "@/context/AuthContext";
 
 const NAV_ITEMS = [
   { to: "/", label: "Lapor" },
-  { to: "/dashboard", label: "Dashboard Petugas" },
+  { to: "/peta", label: "Peta Warga" },
+  { to: "/dashboard", label: "Dashboard Petugas", officerOnly: true },
   { to: "/cara-kerja", label: "Cara Kerja" },
 ];
 
@@ -15,6 +16,7 @@ export function Navbar() {
   const navigate = useNavigate();
   const { user, isOfficer, logOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navItems = NAV_ITEMS.filter((item) => !item.officerOnly || isOfficer);
 
   return (
     <header className="sticky top-0 z-50 border-b-2 border-[#0B3A5B] bg-white/95 backdrop-blur-sm">
@@ -36,7 +38,7 @@ export function Navbar() {
           aria-label="Navigasi utama"
           className="hidden items-center gap-1 md:flex"
         >
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -88,7 +90,7 @@ export function Navbar() {
       {mobileOpen && (
         <div className="border-t border-[#0B3A5B]/15 bg-white px-4 py-3 md:hidden">
           <nav className="flex flex-col gap-1" aria-label="Menu seluler">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -106,18 +108,18 @@ export function Navbar() {
                 {item.label}
               </NavLink>
             ))}
-            <Button
+            {!isOfficer && <Button
               size="sm"
               variant="navy"
               className="mt-2 w-full justify-center"
               onClick={() => {
                 setMobileOpen(false);
-                navigate(isOfficer ? "/dashboard" : "/login");
+                navigate("/login");
               }}
             >
               <UserCheck className="h-4 w-4" />
-              {isOfficer ? "Dashboard Petugas" : "Masuk Petugas"}
-            </Button>
+              Masuk Petugas
+            </Button>}
             {user && (
               <Button
                 size="sm"

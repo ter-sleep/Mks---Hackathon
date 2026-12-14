@@ -42,7 +42,9 @@ dinonaktifkan ketika Firebase dikonfigurasi.
 5. Aktifkan Firebase AI Logic dengan Gemini Developer API dan periksa ketentuan privasi serta kuota yang berlaku untuk project. Model bawaan `gemini-3.8-flash` dapat diganti melalui `VITE_GEMINI_FLASH_MODEL`.
 6. Firebase Hosting dapat dikonfigurasi dengan `firebase.json` setelah project dipilih. Deploy belum dijalankan dan butuh kredensial serta project Firebase pemilik tim.
 
-Laporan asli menyimpan foto (JPEG, maksimum 650 KiB) pada dokumen `reportPhotos` yang terpisah, sedangkan lokasi dan deskripsi ada di `privateReports`. Keduanya hanya dapat dibaca akun berperan petugas. Peta/titik laporan juga hanya dapat dibaca petugas. Pengiriman laporan membutuhkan jaringan.
+Laporan asli menyimpan foto (JPEG, maksimum 650 KiB) pada dokumen `reportPhotos` yang terpisah, sedangkan lokasi dan deskripsi ada di `privateReports`. Keduanya dan koleksi `issues` hanya dapat dibaca akun berperan petugas. Peta Warga (`/peta`) tidak memerlukan login dan membaca `publicPoints`, yang hanya menyimpan kategori dan lokasi perkiraan pada grid sekitar 1 km. Pengiriman laporan membutuhkan jaringan.
+
+Untuk memperbarui aplikasi yang sudah dikonfigurasi, **publikasikan `firestore.rules` versi baru sebelum merilis frontend**: pengiriman baru menulis titik publik dalam batch yang sama. Laporan yang dikirim sebelum pembaruan tidak dipublikasikan otomatis.
 
 **Privasi AI:** Firebase AI Logic menghantar foto ke Gemini. Jika menggunakan kuota gratis Gemini Developer API, Google dapat memakai konten untuk peningkatan produk sesuai ketentuan API-nya. Form meminta persetujuan terlebih dahulu; jangan unggah wajah, pelat nomor, atau informasi pribadi.
 

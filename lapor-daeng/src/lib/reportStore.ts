@@ -15,6 +15,7 @@ import { z } from "zod";
 import { getFirebaseApp } from "@/lib/firebase";
 import { MAX_PHOTO_BYTES } from "@/lib/photo";
 import { analysisSchema, uncertainAnalysis } from "@/lib/analysis";
+import { publicPointSchema, reportCategorySchema as categorySchema, toPublicGrid, type PublicPoint } from "@/lib/publicPoints";
 import type {
   AIAnalysis,
   ComponentReasons,
@@ -26,7 +27,6 @@ import type {
 } from "@/types/resilience";
 import type { SubmitReportResult } from "@/context/ResilienceContext";
 
-const categorySchema = z.enum(["Sampah", "Drainase", "Lainnya"]);
 const statusSchema = z.enum(["Baru", "Diverifikasi", "Ditangani", "Selesai"]);
 const componentsSchema: z.ZodType<ScoreComponents> = z.object({
   severity: z.number().min(0).max(1),
@@ -173,6 +173,25 @@ export function watchIssues(
   );
 }
 
+export function watchPublicPoints(
+  onPoints: (points: PublicPoint[]) => void,
+  onError: (reason: Error) => void
+) {
+  return onSnapshot(
+    collection(getFirestore(getFirebaseApp()), "publicPoints"),
+    (snapshot) => {
+      const points: PublicPoint[] = [];
+      for (const point of snapshot.docs) {
+        const parsed = publicPointSchema.safeParse(point.data());
+        if (parsed.success) points.push(parsed.data);
+        else console.error("Format titik peta warga tidak valid.", point.id, parsed.error.issues);
+      }
+      onPoints(points);
+    },
+    onError
+  );
+}
+
 export async function writeCitizenReport(
   input: NewReportInput,
   analysis: AIAnalysis
@@ -243,6 +262,10 @@ export async function writeCitizenReport(
 
   const db = getFirestore(getFirebaseApp());
   const batch = writeBatch(db);
+  batch.set(doc(db, "publicPoints", issueId), {
+    category: point.category,
+    grid: toPublicGrid(input.coords),
+  } satisfies PublicPoint);
   batch.set(doc(db, "issues", issueId), {
     name: point.name,
     district: point.district,
@@ -261,6 +284,7 @@ export async function writeCitizenReport(
     verifiedByOfficer: false,
     createdAt: serverTimestamp(),
     simulation: false,
+    sourceReportId: reportId,
   });
   batch.set(doc(db, "privateReports", reportId), {
     issueId,

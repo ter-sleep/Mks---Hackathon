@@ -19,7 +19,7 @@ service cloud.firestore {
           'name', 'district', 'address', 'publicCoords', 'category', 'status',
           'isRecurring', 'reasonSummary', 'components', 'componentReasons',
           'reports', 'officerNotes', 'statusHistory', 'daysOpen',
-          'verifiedByOfficer', 'createdAt', 'simulation'
+          'verifiedByOfficer', 'createdAt', 'simulation', 'sourceReportId'
         ])
         && request.resource.data.status == 'Baru'
         && request.resource.data.isRecurring == false
@@ -35,6 +35,33 @@ service cloud.firestore {
         && request.resource.data.publicCoords[1] > 119.35
         && request.resource.data.publicCoords[1] < 119.56;
       allow update, delete: if officer();
+    }
+
+    match /publicPoints/{issueId} {
+      function validNewPoint() {
+        let point = request.resource.data;
+        let issue = getAfter(/databases/$(database)/documents/issues/$(issueId)).data;
+        let report = getAfter(/databases/$(database)/documents/privateReports/$(issue.sourceReportId)).data;
+        return issueId.matches('[A-Za-z0-9]{20}')
+          && point.keys().hasOnly(['category', 'grid'])
+          && point.category in ['Sampah', 'Drainase', 'Lainnya']
+          && point.grid is list
+          && point.grid.size() == 2
+          && point.grid[0] is int && point.grid[0] >= -525 && point.grid[0] <= -505
+          && point.grid[1] is int && point.grid[1] >= 11935 && point.grid[1] <= 11956
+          && issue.createdAt == request.time
+          && issue.category == point.category
+          && report.issueId == issueId
+          && report.category == point.category
+          && report.coords[0] * 100 >= point.grid[0] - 0.50001
+          && report.coords[0] * 100 <= point.grid[0] + 0.50001
+          && report.coords[1] * 100 >= point.grid[1] - 0.50001
+          && report.coords[1] * 100 <= point.grid[1] + 0.50001;
+      }
+      allow read: if true;
+      allow create: if validNewPoint();
+      allow delete: if officer();
+      allow update: if false;
     }
 
     match /privateReports/{reportId} {

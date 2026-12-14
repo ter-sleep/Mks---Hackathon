@@ -9,6 +9,7 @@ import { CaraKerjaPage } from "@/pages/CaraKerjaPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { LaporPage } from "@/pages/LaporPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { PetaWargaPage } from "@/pages/PetaWargaPage";
 import { isFirebaseConfigured } from "@/lib/firebase";
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
             <Navbar />
             <Routes>
               <Route path="/" element={<LaporPage />} />
+              <Route path="/peta" element={<PetaWargaPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route
                 path="/pratinjau"

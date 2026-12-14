@@ -2,9 +2,24 @@ import { describe, expect, it } from "vitest";
 import { analysisSchema, uncertainAnalysis } from "@/lib/analysis";
 import { isMakassarLocation } from "@/lib/makassar";
 import { MAX_PHOTO_BYTES } from "@/lib/photo";
+import { publicPointSchema, toPublicGrid } from "@/lib/publicPoints";
 import { calculateIssueScore, DEFAULT_WEIGHTS, formatRecurrenceText } from "@/lib/utils";
 import { INITIAL_ISSUE_POINTS } from "@/data/mockIssues";
 import { daysSince, distanceMeters, findNearestIssue, splitSimulationPoint, statusAfterReport } from "@/lib/triage";
+
+describe("peta warga", () => {
+  it("reduces precise locations in the same area to one grid position", () => {
+    expect(toPublicGrid([-5.14231, 119.42321])).toEqual([-514, 11942]);
+    expect(toPublicGrid([-5.13617, 119.41764])).toEqual([-514, 11942]);
+  });
+
+  it("rejects precise coordinates and extra fields in public points", () => {
+    const point = { category: "Drainase", grid: [-514, 11942] };
+    expect(publicPointSchema.safeParse(point).success).toBe(true);
+    expect(publicPointSchema.safeParse({ ...point, address: "Lokasi persis" }).success).toBe(false);
+    expect(publicPointSchema.safeParse({ ...point, grid: [-514.231, 11942.321] }).success).toBe(false);
+  });
+});
 
 describe("recurrence wording", () => {
   it("updates legacy system wording without changing unrelated words", () => {
