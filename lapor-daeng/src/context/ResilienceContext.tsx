@@ -79,13 +79,22 @@ export function ResilienceProvider({
   const [ticketSeq, setTicketSeq] = useState<number>(123);
 
   useEffect(() => {
-    if (!firebaseMode || !isOfficer) return;
+    if (!firebaseMode) return;
+    if (!isOfficer) {
+      setIssues([]);
+      setConnectionError("");
+      return;
+    }
     let active = true;
     let unsubscribe: (() => void) | undefined;
     void import("@/lib/reportStore")
       .then(({ watchIssues }) => {
         if (active) {
-          unsubscribe = watchIssues(isOfficer, setIssues, setConnectionError);
+          unsubscribe = watchIssues(
+            isOfficer,
+            (next) => { if (active) setIssues(next); },
+            (message) => { if (active) setConnectionError(message); }
+          );
         }
       })
       .catch((reason: unknown) => {
@@ -237,8 +246,7 @@ export function ResilienceProvider({
   ): Promise<SubmitReportResult> => {
     if (firebaseMode) {
       const { writeCitizenReport } = await import("@/lib/reportStore");
-      const { point, result } = await writeCitizenReport(input, aiAnalysis);
-      setIssues((previous) => [point, ...previous]);
+      const { result } = await writeCitizenReport(input, aiAnalysis);
       return result;
     }
     const seq = ticketSeq;
@@ -400,7 +408,7 @@ export function ResilienceProvider({
   return (
     <ResilienceContext.Provider
       value={{
-        issues,
+        issues: firebaseMode && !isOfficer ? [] : issues,
         connectionError,
         weights,
         updateWeights,

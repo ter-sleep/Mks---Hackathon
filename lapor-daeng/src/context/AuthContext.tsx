@@ -34,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
+    let authRevision = 0;
     let unsubscribe: (() => void) | undefined;
     const initializeAuth = async () => {
     try {
@@ -47,9 +48,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         auth,
         async (currentUser) => {
           if (!active) return;
+          const revision = ++authRevision;
           setUser(currentUser);
           setIsOfficer(false);
           setError("");
+          setIsLoading(true);
           if (!currentUser) {
             setIsLoading(false);
             return;
@@ -58,21 +61,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const profile = await firestoreSdk.getDoc(
               firestoreSdk.doc(firestoreSdk.getFirestore(auth.app), "users", currentUser.uid)
             );
-            if (active) {
+            if (active && revision === authRevision) {
               setIsOfficer(profile.exists() && profile.data().role === "officer");
             }
           } catch (reason) {
-            if (!active) return;
+            if (!active || revision !== authRevision) return;
             setError(
               reason instanceof Error
                 ? `Tidak dapat memeriksa peran petugas: ${reason.message}`
                 : "Tidak dapat memeriksa peran petugas."
             );
           } finally {
-            setIsLoading(false);
+            if (active && revision === authRevision) setIsLoading(false);
           }
         },
         (reason) => {
+          ++authRevision;
+          setUser(null);
+          setIsOfficer(false);
           setError(`Autentikasi gagal: ${reason.message}`);
           setIsLoading(false);
         }
@@ -87,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void initializeAuth();
     return () => {
       active = false;
+      ++authRevision;
       unsubscribe?.();
     };
   }, []);
