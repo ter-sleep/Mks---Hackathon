@@ -20,8 +20,10 @@ npm run build
 
 Mode simulasi tidak memerlukan file `.env.local` dan memakai laporan contoh berlabel **SIMULASI**.
 Form menyediakan tombol **Ambil foto** dan **Pilih dari galeri** secara
-terpisah. Kamera bergantung pada dukungan browser dan perangkat; pilih dari
-galeri jika kamera tidak tersedia. Foto JPG, PNG, atau WEBP maksimal 12 MB.
+terpisah. **Ambil foto** meminta izin kamera dan menampilkan pratinjau langsung;
+tekan **Potret** untuk memakai foto. Kamera web membutuhkan HTTPS atau
+`http://localhost`. Jika izin ditolak atau kamera tidak tersedia, pilih dari
+galeri. Foto JPG, PNG, atau WEBP maksimal 12 MB.
 Nama kondisi dan alamat perkiraan pada contoh menggambarkan skenario simulasi,
 bukan bukti kejadian atau alamat yang telah diverifikasi di lapangan.
 Saat Firebase belum dikonfigurasi, `/pratinjau` menampilkan dashboard simulasi

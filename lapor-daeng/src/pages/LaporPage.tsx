@@ -2,7 +2,6 @@ import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
-  Camera,
   CheckCircle2,
   Compass,
   Droplets,
@@ -16,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { MiniPickerMap } from "@/components/MiniPickerMap";
+import { ReportCamera } from "@/components/ReportCamera";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,7 +43,6 @@ export function LaporPage() {
   const { submitCitizenReport } = useResilience();
   const isDemoMode = !isFirebaseConfigured();
   const { showToast } = useToast();
-  const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const [photoUrl, setPhotoUrl] = useState<string>("");
@@ -65,14 +64,7 @@ export function LaporPage() {
   const [submittedResult, setSubmittedResult] =
     useState<SubmitReportResult | null>(null);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = "";
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setFormError(`Mohon unggah berkas foto (JPG, PNG, atau WEBP).${photoUrl ? " Foto sebelumnya tetap dipilih." : ""}`);
-      return;
-    }
+  const handlePhoto = async (file: File) => {
     setIsPhotoProcessing(true);
     try {
       setPhotoUrl(await compressPhoto(file));
@@ -85,6 +77,13 @@ export function LaporPage() {
     } finally {
       setIsPhotoProcessing(false);
     }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+    void handlePhoto(file);
   };
 
   const handleSelectSamplePhoto = (
@@ -392,15 +391,6 @@ export function LaporPage() {
               </div>
 
               <input
-                ref={cameraInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                capture="environment"
-                onChange={handleFileChange}
-                className="hidden"
-                aria-label="Input kamera"
-              />
-              <input
                 ref={galleryInputRef}
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -433,16 +423,7 @@ export function LaporPage() {
                 </div>
               ) : null}
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isPhotoProcessing}
-                  onClick={() => cameraInputRef.current?.click()}
-                  className="h-auto min-h-11 whitespace-normal px-2 py-2 text-xs"
-                >
-                  <Camera className="h-4 w-4 shrink-0" />
-                  Ambil foto
-                </Button>
+                <ReportCamera disabled={isPhotoProcessing} onPhoto={handlePhoto} />
                 <Button
                   type="button"
                   variant="outline"
@@ -457,7 +438,7 @@ export function LaporPage() {
               <p className="mt-2 text-xs text-[#5B6B7B]" aria-live="polite">
                 {isPhotoProcessing
                   ? "Memproses foto..."
-                  : "JPG, PNG, atau WEBP, maksimal 12 MB. Pilihan kamera bergantung pada perangkat."}
+                  : "JPG, PNG, atau WEBP, maksimal 12 MB. Kamera memerlukan izin browser."}
               </p>
 
               {/* Tombol cepat foto contoh untuk pengujian demo hackathon */}
