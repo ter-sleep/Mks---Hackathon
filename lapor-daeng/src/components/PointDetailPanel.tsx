@@ -216,7 +216,9 @@ export function PointDetailPanel({
       await onChangeStatus(point.id, next);
       showToast({
         title: `Status diubah ke "${next}"`,
-        description: `Titik ${point.name} diperbarui di tabel dan peta.`,
+        description: next === "Selesai"
+          ? `Titik ${point.name} dipindahkan ke Arsip selesai dan dicatat dalam rekap penanganan.`
+          : `Titik ${point.name} diperbarui di tabel dan peta.`,
         variant: "info",
       });
     } catch (reason) {

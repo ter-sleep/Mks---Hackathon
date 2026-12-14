@@ -33,10 +33,10 @@ export function LoginPage() {
           <div role="status" className="space-y-2 rounded-xl bg-[#FEF6E0] p-3 text-sm text-[#7D5600]">
             <p>Login Firebase belum dikonfigurasi. Isi `.env.local` sesuai
               `.env.example` untuk mengaktifkan akses petugas.</p>
-            <Link to="/pratinjau" className="font-bold underline">
-              Buka pratinjau data SIMULASI
+            <Link to="/peta" className="font-bold underline">
+              Buka Peta Warga
             </Link>
-            <p>Pratinjau hanya tersedia tanpa Firebase dan tidak menyimpan laporan secara permanen.</p>
+            <p>Peta menampilkan data SIMULASI saat Firebase belum dikonfigurasi.</p>
           </div>
         )}
         {user && !isOfficer && !isLoading && (

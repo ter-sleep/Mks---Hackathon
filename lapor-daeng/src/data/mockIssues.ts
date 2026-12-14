@@ -12,6 +12,14 @@ export const MAKASSAR_DISTRICTS = [
   "Manggala",
   "Makassar",
   "Mariso",
+  "Bontoala",
+  "Kepulauan Sangkarrang",
+  "Mamajang",
+  "Tallo",
+  "Tamalanrea",
+  "Ujung Pandang",
+  "Ujung Tanah",
+  "Wajo",
 ] as const;
 
 const initialIssuePoints: IssuePoint[] = [

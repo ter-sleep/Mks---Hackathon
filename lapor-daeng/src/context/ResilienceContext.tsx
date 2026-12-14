@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { INITIAL_ISSUE_POINTS } from "@/data/mockIssues";
+import { completionHistory } from "@/lib/completion";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { daysSince, findNearestIssue, splitSimulationPoint, statusAfterReport } from "@/lib/triage";
 import { DEFAULT_WEIGHTS } from "@/lib/utils";
@@ -147,12 +148,16 @@ export function ResilienceProvider({
   const changePointStatus = async (pointId: string, status: IssueStatus) => {
     const point = issues.find((pt) => pt.id === pointId);
     if (!point) return;
+    if (point.status === status) return;
+    const timestampIso = new Date().toISOString();
     const nextHistory = [
-      ...point.statusHistory,
+      ...completionHistory(point),
       {
         id: `hist-${Date.now()}`,
         status,
         timestamp: formatNowWita(),
+        timestampIso,
+        ...(status === "Selesai" ? { reportCount: point.reports.length } : {}),
         actor: "Petugas OPD",
         note: `Status diubah menjadi ${status}.`,
       },
@@ -160,7 +165,7 @@ export function ResilienceProvider({
     const verifiedByOfficer =
       status === "Baru" ? point.verifiedByOfficer : true;
     const closedAt = status === "Selesai"
-      ? point.closedAt ?? new Date().toISOString()
+      ? timestampIso
       : null;
     if (firebaseMode) {
       const { saveIssueChanges } = await import("@/lib/reportStore");
@@ -318,7 +323,7 @@ export function ResilienceProvider({
             },
             reports: updatedReports,
             statusHistory: [
-              ...pt.statusHistory,
+              ...completionHistory(pt),
               {
                 id: `hist-${Date.now()}`,
                 status: nextStatus,

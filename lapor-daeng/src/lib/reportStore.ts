@@ -45,15 +45,19 @@ const reasonsSchema: z.ZodType<ComponentReasons> = z.object({
   age: z.string(),
   publicFacility: z.string(),
 });
+// Missing or malformed legacy dates must not hide an otherwise valid archive.
+const legacyDateSchema = z.string().datetime().optional().catch(undefined);
 const historySchema: z.ZodType<StatusHistoryItem> = z.object({
   id: z.string(),
   status: statusSchema,
   timestamp: z.string(),
+  timestampIso: legacyDateSchema,
+  reportCount: z.number().int().nonnegative().optional(),
   actor: z.string(),
   note: z.string(),
 });
 const coordinatesSchema = z.tuple([z.number(), z.number()]);
-const issueSchema = z.object({
+export const issueSchema = z.object({
   name: z.string(),
   district: z.string(),
   address: z.string(),
@@ -69,7 +73,7 @@ const issueSchema = z.object({
   daysOpen: z.number(),
   verifiedByOfficer: z.boolean(),
   createdAt: z.instanceof(Timestamp).nullable().optional(),
-  closedAt: z.string().datetime().nullable().optional(),
+  closedAt: legacyDateSchema,
 });
 const reportSchema = z.object({
   issueId: z.string(),

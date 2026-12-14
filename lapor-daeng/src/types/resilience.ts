@@ -50,6 +50,8 @@ export interface StatusHistoryItem {
   id: string;
   status: IssueStatus;
   timestamp: string;
+  timestampIso?: string;
+  reportCount?: number;
   actor: string;
   note: string;
 }

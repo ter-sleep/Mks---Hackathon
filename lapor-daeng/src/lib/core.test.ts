@@ -1,16 +1,104 @@
 import { describe, expect, it } from "vitest";
 import { analysisSchema, uncertainAnalysis } from "@/lib/analysis";
+import { completionHistory, completionSummary } from "@/lib/completion";
+import { getDistrictBoundary } from "@/lib/districts";
 import { isMakassarLocation } from "@/lib/makassar";
 import { MAX_PHOTO_BYTES } from "@/lib/photo";
 import { publicPointSchema, toPublicGrid } from "@/lib/publicPoints";
+import { issueSchema } from "@/lib/reportStore";
 import { calculateIssueScore, DEFAULT_WEIGHTS, formatRecurrenceText } from "@/lib/utils";
-import { INITIAL_ISSUE_POINTS } from "@/data/mockIssues";
+import { INITIAL_ISSUE_POINTS, MAKASSAR_DISTRICTS } from "@/data/mockIssues";
 import { daysSince, distanceMeters, findNearestIssue, splitSimulationPoint, statusAfterReport } from "@/lib/triage";
+
+describe("rekap penyelesaian", () => {
+  const now = new Date("2026-12-14T16:00:00Z");
+  const base = INITIAL_ISSUE_POINTS[0];
+  const completion = (timestampIso: string, reportCount = 2) => ({
+    id: timestampIso, status: "Selesai" as const, timestamp: "WITA",
+    timestampIso, reportCount, actor: "Petugas", note: "Selesai",
+  });
+
+  it("uses Monday and WITA calendar boundaries, excluding future completions", () => {
+    const dates = [
+      "2026-12-13T15:59:59Z",
+      "2026-12-13T16:00:00Z",
+      "2026-11-30T15:59:59Z",
+      "2025-12-31T15:59:59Z",
+      "2026-12-14T16:00:01Z",
+    ];
+    const result = completionSummary(dates.map((date, index) => ({
+      ...base, id: String(index), status: "Selesai", closedAt: date,
+      statusHistory: [completion(date)],
+    })), now);
+    expect(result.map((item) => item.points)).toEqual([1, 2, 3]);
+    expect(result.map((item) => item.reports)).toEqual([2, 4, 6]);
+  });
+
+  it("keeps reopened history and counts a point once per period using its latest completion", () => {
+    const result = completionSummary([{
+      ...base, status: "Baru", closedAt: undefined,
+      statusHistory: [
+        completion("2026-12-13T16:00:00Z", 2),
+        completion("2026-12-14T00:00:00Z", 3),
+      ],
+    }], now);
+    expect(result.map((item) => item.points)).toEqual([1, 1, 1]);
+    expect(result.map((item) => item.reports)).toEqual([3, 3, 3]);
+  });
+
+  it("uses legacy closedAt and exposes undated archives instead of inventing dates", () => {
+    const result = completionSummary([
+      { ...base, status: "Selesai", closedAt: "2026-12-14T00:00:00Z", statusHistory: [] },
+      { ...base, id: "undated", status: "Selesai", closedAt: undefined, statusHistory: [] },
+      { ...base, id: "invalid", status: "Selesai", closedAt: "invalid", statusHistory: [] },
+    ], now);
+    expect(result[0].points).toBe(1);
+    expect(result[0].reports).toBe(base.reports.length);
+    expect(result[0].missingDates).toBe(2);
+  });
+
+  it("preserves the date and report count of a legacy completion when the point reopens", () => {
+    const { timestampIso, reportCount, ...undated } = completion("2026-12-14T00:00:00Z");
+    const point = {
+      ...base, status: "Selesai" as const, closedAt: timestampIso, statusHistory: [undated],
+      reports: base.reports.slice(0, reportCount),
+    };
+    const reopened = {
+      ...point, status: "Baru" as const, closedAt: undefined, reports: [],
+      statusHistory: completionHistory(point),
+    };
+    expect(completionSummary([reopened], now)[0]).toMatchObject({
+      points: 1, reports: point.reports.length,
+    });
+  });
+
+  it("keeps Firestore archives with malformed completion dates out of the recap, not out of the archive", () => {
+    const stored = issueSchema.parse({
+      ...base,
+      status: "Selesai",
+      closedAt: "tanggal lama",
+      statusHistory: [completion("tanggal tidak valid")],
+    });
+    expect(stored.status).toBe("Selesai");
+    const result = completionSummary([{ ...stored, id: base.id, reports: base.reports }], now);
+    expect(result[0]).toMatchObject({ points: 0, reports: 0, missingDates: 1 });
+  });
+});
 
 describe("peta warga", () => {
   it("reduces precise locations in the same area to one grid position", () => {
     expect(toPublicGrid([-5.14231, 119.42321])).toEqual([-514, 11942]);
     expect(toPublicGrid([-5.13617, 119.41764])).toEqual([-514, 11942]);
+  });
+
+  describe("batas kecamatan dashboard", () => {
+    it("provides a polygon for every district filter, including Biringkanaya", () => {
+      expect(MAKASSAR_DISTRICTS).toHaveLength(15);
+      for (const district of MAKASSAR_DISTRICTS) {
+        expect(["Polygon", "MultiPolygon"]).toContain(getDistrictBoundary(district)?.geometry.type);
+      }
+      expect(getDistrictBoundary("Semua")).toBeUndefined();
+    });
   });
 
   it("rejects precise coordinates and extra fields in public points", () => {

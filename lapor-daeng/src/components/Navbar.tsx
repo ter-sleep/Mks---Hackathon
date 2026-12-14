@@ -7,8 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const NAV_ITEMS = [
   { to: "/", label: "Lapor" },
-  { to: "/peta", label: "Peta Warga" },
-  { to: "/dashboard", label: "Dashboard Petugas", officerOnly: true },
+  { to: "/peta", label: "Dashboard" },
   { to: "/cara-kerja", label: "Cara Kerja" },
 ];
 
@@ -16,7 +15,11 @@ export function Navbar() {
   const navigate = useNavigate();
   const { user, isOfficer, logOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const navItems = NAV_ITEMS.filter((item) => !item.officerOnly || isOfficer);
+  const navItems = NAV_ITEMS.map((item) =>
+    item.to === "/peta" && isOfficer
+      ? { to: "/dashboard", label: "Dashboard Petugas" }
+      : item
+  );
 
   return (
     <header className="sticky top-0 z-50 border-b-2 border-[#0B3A5B] bg-white/95 backdrop-blur-sm">

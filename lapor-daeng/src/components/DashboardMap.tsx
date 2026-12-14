@@ -1,12 +1,16 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { geoJSON } from "leaflet";
+import type { Feature, Geometry } from "geojson";
 import {
   CircleMarker,
+  GeoJSON,
   MapContainer,
   Popup,
   TileLayer,
   useMap,
 } from "react-leaflet";
 import { MAKASSAR_CENTER, MAKASSAR_ZOOM } from "@/data/mockIssues";
+import { getDistrictBoundary } from "@/lib/districts";
 import { formatRecurrenceText, getPriorityMeta } from "@/lib/utils";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import type { IssuePoint } from "@/types/resilience";
@@ -18,21 +22,34 @@ export interface ScoredIssuePoint extends IssuePoint {
 interface DashboardMapProps {
   points: ScoredIssuePoint[];
   selectedId: string | null;
+  district: string;
   onSelectPoint: (id: string) => void;
 }
 
 function MapFocusController({
   selectedPoint,
+  district,
+  boundary,
 }: {
   selectedPoint: ScoredIssuePoint | undefined;
+  district: string;
+  boundary: Feature<Geometry> | undefined;
 }) {
   const map = useMap();
+  const previousDistrict = useRef<string | null>(null);
 
   useEffect(() => {
-    if (selectedPoint) {
+    if (previousDistrict.current === district) return;
+    previousDistrict.current = district;
+    if (boundary) map.fitBounds(geoJSON(boundary).getBounds(), { padding: [24, 24], maxZoom: 14 });
+    else map.setView(MAKASSAR_CENTER, MAKASSAR_ZOOM);
+  }, [district, boundary, map]);
+
+  useEffect(() => {
+    if (selectedPoint && district === "Semua") {
       map.panTo(selectedPoint.publicCoords, { animate: true });
     }
-  }, [selectedPoint, map]);
+  }, [selectedPoint?.id, district, map]);
 
   return null;
 }
@@ -40,9 +57,11 @@ function MapFocusController({
 export function DashboardMap({
   points,
   selectedId,
+  district,
   onSelectPoint,
 }: DashboardMapProps) {
   const selectedPoint = points.find((p) => p.id === selectedId);
+  const boundary = useMemo(() => getDistrictBoundary(district), [district]);
 
   return (
     <div className="relative isolate h-[400px] w-full overflow-hidden rounded-xl border-2 border-[#0B3A5B] bg-[#DCEAE5] lg:h-[470px]">
@@ -56,7 +75,20 @@ export function DashboardMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <MapFocusController selectedPoint={selectedPoint} />
+        <MapFocusController selectedPoint={selectedPoint} district={district} boundary={boundary} />
+        {boundary && (
+          <GeoJSON
+            key={district}
+            data={boundary}
+            interactive={false}
+            style={{ color: "#087f78", weight: 3, fillColor: "#20a99a", fillOpacity: 0.18 }}
+          />
+        )}
+        {district !== "Semua" && !boundary && (
+          <div role="status" className="absolute right-3 top-12 z-[400] rounded-lg bg-white px-2.5 py-1 text-xs text-[#96281B] shadow-sm">
+            Batas kecamatan tidak tersedia.
+          </div>
+        )}
 
         {points.map((pt) => {
           const priority = getPriorityMeta(pt.score);
@@ -102,6 +134,11 @@ export function DashboardMap({
           );
         })}
       </MapContainer>
+      {boundary && (
+        <div className="pointer-events-none absolute right-3 top-12 z-[400] max-w-[65%] rounded-lg border border-[#1A8A7E] bg-white/95 px-2.5 py-1 text-right text-xs font-semibold text-[#0B3A5B] shadow-sm">
+          Kec. {district}<br /><span className="font-normal">Batas indikatif BPS 2020</span>
+        </div>
+      )}
 
       {/* Legenda warna & teks prioritas di pojok peta */}
       <div

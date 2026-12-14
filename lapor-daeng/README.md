@@ -26,9 +26,9 @@ tekan **Potret** untuk memakai foto. Kamera web membutuhkan HTTPS atau
 galeri. Foto JPG, PNG, atau WEBP maksimal 12 MB.
 Nama kondisi dan alamat perkiraan pada contoh menggambarkan skenario simulasi,
 bukan bukti kejadian atau alamat yang telah diverifikasi di lapangan.
-Saat Firebase belum dikonfigurasi, `/pratinjau` menampilkan dashboard simulasi
-lokal; `/dashboard` tetap memerlukan login dan peran petugas. Pratinjau
-dinonaktifkan ketika Firebase dikonfigurasi.
+Saat Firebase belum dikonfigurasi, Peta Warga (`/peta`) menampilkan titik
+simulasi. Tautan lama `/pratinjau` dialihkan ke Peta Warga; `/dashboard`
+tetap memerlukan login dan peran petugas.
 
 ## Menyiapkan Firebase
 
@@ -45,6 +45,30 @@ dinonaktifkan ketika Firebase dikonfigurasi.
 Laporan asli menyimpan foto (JPEG, maksimum 650 KiB) pada dokumen `reportPhotos` yang terpisah, sedangkan lokasi dan deskripsi ada di `privateReports`. Keduanya dan koleksi `issues` hanya dapat dibaca akun berperan petugas. Peta Warga (`/peta`) tidak memerlukan login dan membaca `publicPoints`, yang hanya menyimpan kategori dan lokasi perkiraan pada grid sekitar 1 km. Pengiriman laporan membutuhkan jaringan.
 
 Untuk memperbarui aplikasi yang sudah dikonfigurasi, **publikasikan `firestore.rules` versi baru sebelum merilis frontend**: pengiriman baru menulis titik publik dalam batch yang sama. Laporan yang dikirim sebelum pembaruan tidak dipublikasikan otomatis.
+
+Menu **Dashboard** dan tombol di halaman **Cara Kerja** mengarah ke `/peta`
+untuk warga. Hanya akun dengan peran petugas terverifikasi yang melihat
+**Dashboard Petugas** dan tautan ke `/dashboard`.
+
+Filter kecamatan pada dashboard petugas menampilkan batas indikatif dan
+memusatkan peta, termasuk jika tidak ada laporan. Batas kecamatan berasal dari
+data BPS 2020 melalui [BPS/OCHA](https://data.humdata.org/dataset/cod-ab-idn),
+tersedia dalam [salinan GeoJSON](https://github.com/bachtiarpanjaitan/geojson-id)
+dan dibulatkan untuk tampilan; bukan batas resmi untuk pengukuran. Lisensi data
+asal [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/).
+Laporan yang kecamatannya belum ditentukan tidak akan muncul saat filter
+kecamatan tertentu dipilih.
+
+Laporan berstatus **Selesai** tidak dihapus: titik hilang dari peta dan daftar
+aktif dashboard petugas, lalu tersedia di **Arsip selesai**. Petugas dapat
+membuka kembali titik melalui arsip. Peta Warga tidak berubah. Rekap menampilkan laporan dan titik
+yang ditangani pada minggu (Senin), bulan, dan tahun kalender berjalan, memakai
+WITA. Satu titik dihitung sekali per periode dengan jumlah laporan pada
+penyelesaian terakhir dalam periode itu, bukan penilaian per petugas individual.
+Tanggal dan jumlah laporan saat penyelesaian disimpan dalam riwayat Firestore;
+riwayat tetap dipakai ketika titik muncul kembali. Data lama memakai `closedAt`
+jika tersedia; arsip tanpa tanggal valid tidak dihitung dan diberi pemberitahuan.
+Mode SIMULASI tetap hanya menyimpan perubahan selama sesi aplikasi.
 
 **Privasi AI:** Firebase AI Logic menghantar foto ke Gemini. Jika menggunakan kuota gratis Gemini Developer API, Google dapat memakai konten untuk peningkatan produk sesuai ketentuan API-nya. Form meminta persetujuan terlebih dahulu; jangan unggah wajah, pelat nomor, atau informasi pribadi.
 
