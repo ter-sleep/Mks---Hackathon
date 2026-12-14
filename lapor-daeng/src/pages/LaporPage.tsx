@@ -7,6 +7,7 @@ import {
   Compass,
   Droplets,
   HelpCircle,
+  ImagePlus,
   Lock,
   MapPin,
   RefreshCw,
@@ -42,10 +43,12 @@ export function LaporPage() {
   const { submitCitizenReport } = useResilience();
   const isDemoMode = !isFirebaseConfigured();
   const { showToast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const [photoUrl, setPhotoUrl] = useState<string>("");
   const [photoName, setPhotoName] = useState<string>("");
+  const [isPhotoProcessing, setIsPhotoProcessing] = useState(false);
   const [description, setDescription] = useState<string>("");
   const [coords, setCoords] = useState<[number, number] | null>(null);
   const [address, setAddress] = useState<string>("");
@@ -65,20 +68,22 @@ export function LaporPage() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setFormError("Mohon unggah berkas foto (JPG, PNG, atau WEBP).");
+      setFormError(`Mohon unggah berkas foto (JPG, PNG, atau WEBP).${photoUrl ? " Foto sebelumnya tetap dipilih." : ""}`);
       return;
     }
+    setIsPhotoProcessing(true);
     try {
       setPhotoUrl(await compressPhoto(file));
       setPhotoName(file.name);
       setFormError("");
     } catch (reason) {
-      setPhotoUrl("");
-      setPhotoName("");
       setFormError(
-        reason instanceof Error ? reason.message : "Foto tidak dapat diproses."
+        `${reason instanceof Error ? reason.message : "Foto tidak dapat diproses."}${photoUrl ? " Foto sebelumnya tetap dipilih." : ""}`
       );
+    } finally {
+      setIsPhotoProcessing(false);
     }
   };
 
@@ -158,6 +163,10 @@ export function LaporPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPhotoProcessing) {
+      setFormError("Tunggu sampai foto selesai diproses.");
+      return;
+    }
     if (!photoUrl) {
       setFormError(
         "Foto kondisi lapangan wajib diunggah agar petugas dapat memverifikasi."
@@ -286,14 +295,15 @@ export function LaporPage() {
             <div className="rounded-2xl border-2 border-[#1A8A7E] bg-[#E6F4F2] p-4 text-center">
               <CheckCircle2 className="mx-auto h-10 w-10 text-[#1A8A7E]" />
               <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-[#11635A]">
-                Nomor Tiket Simulasi
+                {isDemoMode ? "Nomor Tiket Simulasi" : "Nomor Tiket"}
               </p>
               <p className="mt-0.5 font-serif text-2xl font-extrabold text-[#0B3A5B]">
                 {submittedResult.ticketNumber}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[#0B3A5B]">
-                Terima kasih, laporan Anda akan digabungkan dengan laporan lain
-                di titik yang sama.
+                {isDemoMode
+                  ? "Laporan simulasi tersimpan sementara di perangkat ini."
+                  : "Laporan tersimpan dan menunggu pemeriksaan petugas."}
               </p>
               <p className="mt-2 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-medium text-[#0B3A5B]">
                 {submittedResult.mergedWithExisting
@@ -342,7 +352,9 @@ export function LaporPage() {
 
             <div className="flex flex-col gap-2 pt-1">
               <Button asChild size="lg" className="w-full">
-                <Link to="/dashboard">Lihat di Dashboard Petugas</Link>
+                <Link to={isDemoMode ? "/pratinjau" : "/dashboard"}>
+                  {isDemoMode ? "Lihat pratinjau simulasi" : "Lihat di Dashboard Petugas"}
+                </Link>
               </Button>
               <Button
                 type="button"
@@ -372,7 +384,7 @@ export function LaporPage() {
             <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
               <div className="mb-2 flex items-center justify-between">
                 <label className="text-xs font-bold uppercase tracking-wide text-[#0B3A5B]">
-                  1. Unggah Foto <span className="text-[#C0392B]">*</span>
+                  1. Foto Laporan <span className="text-[#C0392B]">*</span>
                 </label>
                 {photoName && (
                   <span className="max-w-[160px] truncate text-[11px] text-[#5B6B7B]">
@@ -382,13 +394,21 @@ export function LaporPage() {
               </div>
 
               <input
-                ref={fileInputRef}
+                ref={cameraInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 capture="environment"
                 onChange={handleFileChange}
                 className="hidden"
-                aria-label="Pilih foto laporan"
+                aria-label="Input kamera"
+              />
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileChange}
+                className="hidden"
+                aria-label="Input galeri"
               />
 
               {photoUrl ? (
@@ -401,13 +421,7 @@ export function LaporPage() {
                   <div className="absolute right-2 top-2 flex gap-1.5">
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="rounded-lg bg-[#0B3A5B]/90 px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0B3A5B]"
-                    >
-                      Ganti
-                    </button>
-                    <button
-                      type="button"
+                      disabled={isPhotoProcessing}
                       onClick={() => {
                         setPhotoUrl("");
                         setPhotoName("");
@@ -419,25 +433,34 @@ export function LaporPage() {
                     </button>
                   </div>
                 </div>
-              ) : (
-                <button
+              ) : null}
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#0B3A5B]/35 bg-white/80 px-4 py-6 text-center transition-colors hover:border-[#1A8A7E] hover:bg-white"
+                  variant="outline"
+                  disabled={isPhotoProcessing}
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="h-auto min-h-11 whitespace-normal px-2 py-2 text-xs"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#DCEAE5] text-[#0B3A5B]">
-                    <Camera className="h-6 w-6" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-[#0B3A5B]">
-                      Ketuk untuk ambil atau unggah foto
-                    </p>
-                    <p className="text-xs text-[#5B6B7B]">
-                      JPG/PNG dari kamera atau galeri ponsel
-                    </p>
-                  </div>
-                </button>
-              )}
+                  <Camera className="h-4 w-4 shrink-0" />
+                  Ambil foto
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isPhotoProcessing}
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="h-auto min-h-11 whitespace-normal px-2 py-2 text-xs"
+                >
+                  <ImagePlus className="h-4 w-4 shrink-0" />
+                  Pilih dari galeri
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-[#5B6B7B]" aria-live="polite">
+                {isPhotoProcessing
+                  ? "Memproses foto..."
+                  : "JPG, PNG, atau WEBP, maksimal 12 MB. Pilihan kamera bergantung pada perangkat."}
+              </p>
 
               {/* Tombol cepat foto contoh untuk pengujian demo hackathon */}
               {isDemoMode && <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -446,6 +469,7 @@ export function LaporPage() {
                 </span>
                 <button
                   type="button"
+                  disabled={isPhotoProcessing}
                   onClick={() =>
                     handleSelectSamplePhoto(
                       MOCK_PHOTOS.drainaseTersumbat,
@@ -459,6 +483,7 @@ export function LaporPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={isPhotoProcessing}
                   onClick={() =>
                     handleSelectSamplePhoto(
                       MOCK_PHOTOS.sampahMenumpuk,
@@ -472,6 +497,7 @@ export function LaporPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={isPhotoProcessing}
                   onClick={() =>
                     handleSelectSamplePhoto(
                       MOCK_PHOTOS.fotoKabur,
@@ -636,7 +662,7 @@ export function LaporPage() {
             )}
 
             {/* Tombol besar teal penuh lebar */}
-            <Button type="submit" size="lg" disabled={isLocating} className="w-full text-base">
+            <Button type="submit" size="lg" disabled={isLocating || isPhotoProcessing} className="w-full text-base">
               Kirim laporan
             </Button>
 
@@ -644,8 +670,10 @@ export function LaporPage() {
             <p className="flex items-start justify-center gap-1.5 pt-1 text-center text-[11px] leading-snug text-[#5B6B7B]">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B3A5B]" />
               <span>
-                Foto dikirim ke Gemini untuk analisis awal. Hindari memotret
-                wajah, pelat nomor, dan informasi pribadi.
+                {isDemoMode
+                  ? "Mode simulasi tidak menyimpan laporan secara permanen."
+                  : "Foto dikirim ke Gemini untuk analisis awal."}{" "}
+                Hindari memotret wajah, pelat nomor, dan informasi pribadi.
               </span>
             </p>
           </form>

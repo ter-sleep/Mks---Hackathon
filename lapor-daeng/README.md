@@ -19,6 +19,9 @@ npm run build
 ```
 
 Mode simulasi tidak memerlukan file `.env.local` dan memakai laporan contoh berlabel **SIMULASI**.
+Form menyediakan tombol **Ambil foto** dan **Pilih dari galeri** secara
+terpisah. Kamera bergantung pada dukungan browser dan perangkat; pilih dari
+galeri jika kamera tidak tersedia. Foto JPG, PNG, atau WEBP maksimal 12 MB.
 Nama kondisi dan alamat perkiraan pada contoh menggambarkan skenario simulasi,
 bukan bukti kejadian atau alamat yang telah diverifikasi di lapangan.
 Saat Firebase belum dikonfigurasi, `/pratinjau` menampilkan dashboard simulasi
@@ -28,7 +31,10 @@ dinonaktifkan ketika Firebase dikonfigurasi.
 ## Menyiapkan Firebase
 
 1. Buat project Firebase, Web App, Firestore Native database, dan aktifkan Google Sign-In.
-2. Salin `.env.example` menjadi `.env.local`, lalu isi konfigurasi Web App. Jangan masukkan API key Gemini atau kredensial service account di frontend.
+2. Salin `.env.example` menjadi `.env.local` di folder `lapor-daeng` yang
+   berisi `package.json`, lalu isi konfigurasi Web App. Namanya harus tepat
+   `.env.local`, bukan `.env.lokal`; restart `npm run dev` setelah perubahan.
+   Jangan masukkan API key Gemini atau kredensial service account di frontend.
 3. Daftarkan web app di App Check menggunakan reCAPTCHA Enterprise; set site key pada `VITE_RECAPTCHA_SITE_KEY`. Aktifkan enforcement App Check untuk Firebase AI Logic dan Firestore setelah domain didaftarkan.
 4. Pasang `firestore.rules` pada project. Setelah petugas pertama masuk dengan Google, buat dokumen `users/{UID}` secara manual melalui Firebase Console dengan field `role: "officer"`. Jangan memberi klien hak mengubah peran.
 5. Aktifkan Firebase AI Logic dengan Gemini Developer API dan periksa ketentuan privasi serta kuota yang berlaku untuk project. Model bawaan `gemini-3.8-flash` dapat diganti melalui `VITE_GEMINI_FLASH_MODEL`.
