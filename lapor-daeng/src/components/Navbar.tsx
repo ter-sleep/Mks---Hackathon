@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Menu, ShieldCheck, UserCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 
@@ -20,22 +19,17 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b-2 border-[#0B3A5B] bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 text-[#0B3A5B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8A7E] rounded-lg"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B3A5B] text-white shadow-xs">
-              <ShieldCheck className="h-5 w-5 text-[#1A8A7E]" />
-            </span>
-            <span className="font-serif text-lg font-extrabold tracking-tight sm:text-xl">
-              Lapor Daeng
-            </span>
-          </Link>
-          <Badge variant="simulasi" className="hidden sm:inline-flex">
-            Data SIMULASI
-          </Badge>
-        </div>
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 text-[#0B3A5B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8A7E] rounded-lg"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B3A5B] text-white shadow-xs">
+            <ShieldCheck className="h-5 w-5 text-[#1A8A7E]" />
+          </span>
+          <span className="font-serif text-lg font-extrabold tracking-tight sm:text-xl">
+            Lapor Daeng
+          </span>
+        </Link>
 
         {/* Desktop navigation */}
         <nav
@@ -93,9 +87,6 @@ export function Navbar() {
       {/* Mobile drawer menu */}
       {mobileOpen && (
         <div className="border-t border-[#0B3A5B]/15 bg-white px-4 py-3 md:hidden">
-          <div className="mb-2 flex items-center justify-between">
-            <Badge variant="simulasi">Data SIMULASI</Badge>
-          </div>
           <nav className="flex flex-col gap-1" aria-label="Menu seluler">
             {NAV_ITEMS.map((item) => (
               <NavLink
