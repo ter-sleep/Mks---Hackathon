@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { geoJSON } from "leaflet";
 import type { Feature, Geometry } from "geojson";
 import {
@@ -7,13 +7,14 @@ import {
   MapContainer,
   Popup,
   TileLayer,
+  Tooltip,
   useMap,
 } from "react-leaflet";
 import { MAKASSAR_CENTER, MAKASSAR_ZOOM } from "@/data/mockIssues";
 import { getDistrictBoundary } from "@/lib/districts";
 import { formatRecurrenceText, getPriorityMeta } from "@/lib/utils";
 import { isFirebaseConfigured } from "@/lib/firebase";
-import type { IssuePoint } from "@/types/resilience";
+import type { IssuePoint, MergedReport } from "@/types/resilience";
 
 export interface ScoredIssuePoint extends IssuePoint {
   score: number;
@@ -54,6 +55,44 @@ function MapFocusController({
   return null;
 }
 
+function MapReportPreview({ report }: { report: MergedReport }) {
+  const { id, photoUrl, photoCaption, description, aiAnalysis } = report;
+  const [photo, setPhoto] = useState<{ url: string } | { error: true } | null>(null);
+
+  useEffect(() => {
+    if (photoUrl || !isFirebaseConfigured()) return;
+    let active = true;
+    void import("@/lib/reportStore")
+      .then(({ getReportPhoto }) => active ? getReportPhoto(id) : undefined)
+      .then((url) => {
+        if (active && url) setPhoto({ url });
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          console.error("Foto laporan tidak dapat dimuat.", error);
+          setPhoto({ error: true });
+        }
+      });
+    return () => { active = false; };
+  }, [id, photoUrl]);
+
+  const url = photoUrl || (photo && "url" in photo ? photo.url : undefined);
+  return (
+    <div className="space-y-2 border-t border-[#BFCFD8] pt-2">
+      <div><strong>Keterangan warga:</strong> {description || "Tidak ada keterangan."}</div>
+      <div>
+        <strong>{aiAnalysis.correctedByOfficer ? "Temuan petugas:" : "Temuan AI:"}</strong>{" "}
+        {aiAnalysis.visualFinding} {aiAnalysis.isUncertain && <span>(Tidak pasti)</span>}
+      </div>
+      {url ? (
+        <img src={url} alt={photoCaption || "Foto laporan"} className="max-h-40 w-full rounded-md object-contain" />
+      ) : (
+        <div role="status">{photo || !isFirebaseConfigured() ? "Foto tidak tersedia." : "Memuat foto..."}</div>
+      )}
+    </div>
+  );
+}
+
 export function DashboardMap({
   points,
   selectedId,
@@ -62,6 +101,7 @@ export function DashboardMap({
 }: DashboardMapProps) {
   const selectedPoint = points.find((p) => p.id === selectedId);
   const boundary = useMemo(() => getDistrictBoundary(district), [district]);
+  const [openPopupId, setOpenPopupId] = useState<string | null>(null);
 
   return (
     <div className="relative isolate h-[400px] w-full overflow-hidden rounded-xl border-2 border-[#0B3A5B] bg-[#DCEAE5] lg:h-[470px]">
@@ -93,6 +133,7 @@ export function DashboardMap({
         {points.map((pt) => {
           const priority = getPriorityMeta(pt.score);
           const isSelected = pt.id === selectedId;
+          const report = pt.reports[pt.reports.length - 1];
           return (
             <CircleMarker
               key={pt.id}
@@ -106,9 +147,12 @@ export function DashboardMap({
               }}
               eventHandlers={{
                 click: () => onSelectPoint(pt.id),
+                popupopen: () => setOpenPopupId(pt.id),
+                popupclose: () => setOpenPopupId((id) => id === pt.id ? null : id),
               }}
             >
-              <Popup>
+              <Tooltip permanent direction="top" offset={[0, -12]}>{pt.category}</Tooltip>
+              <Popup maxWidth={260} maxHeight={255}>
                 <div className="min-w-[180px] space-y-1 text-xs text-[#0B3A5B]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-serif text-sm font-bold">
@@ -125,6 +169,7 @@ export function DashboardMap({
                     {pt.district} • {pt.category}
                   </p>
                   <p className="font-medium">Alasan: {formatRecurrenceText(pt.reasonSummary)}</p>
+                  {openPopupId === pt.id && report && <MapReportPreview key={report.id} report={report} />}
                   <p className="text-[11px] italic text-[#5B6B7B]">
                     Lokasi publik dikaburkan (radius klaster)
                   </p>

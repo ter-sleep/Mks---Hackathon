@@ -45,6 +45,8 @@ tetap memerlukan login dan peran petugas.
 
 Laporan asli menyimpan foto (JPEG, maksimum 650 KiB) pada dokumen `reportPhotos` yang terpisah, sedangkan lokasi dan deskripsi ada di `privateReports`. Keduanya dan koleksi `issues` hanya dapat dibaca akun berperan petugas. Peta Warga (`/peta`) tidak memerlukan login dan membaca `publicPoints`, yang hanya menyimpan kategori dan lokasi perkiraan pada grid sekitar 1 km. Pengiriman laporan membutuhkan jaringan.
 
+Di Peta Warga, aktifkan batas semua kecamatan lalu klik wilayah, atau pilih dari daftar untuk memperbesar dan menyaring berdasarkan pusat grid publik. Titik menampilkan label kategori yang bisa disembunyikan. Popup berisi jumlah laporan per kategori dan contoh kondisi, bukan konfirmasi kejadian. Foto contoh dari data bawaan berlabel **SIMULASI** hanya ditampilkan dalam mode simulasi. Foto asli, keterangan warga, dan temuan AI tersedia di popup dashboard petugas setelah login.
+
 Untuk memperbarui aplikasi yang sudah dikonfigurasi, **publikasikan `firestore.rules` versi baru sebelum merilis frontend**: pengiriman baru menulis titik publik dalam batch yang sama. Laporan yang dikirim sebelum pembaruan tidak dipublikasikan otomatis.
 
 ### Jika pengiriman ditolak dengan “Missing or insufficient permissions”

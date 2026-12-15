@@ -15,9 +15,10 @@ function inRing(lat: number, lng: number, ring: number[][]): boolean {
   return inside;
 }
 
-export function isMakassarLocation([lat, lng]: [number, number]): boolean {
-  return boundary.some(
-    ([outer, ...holes]) =>
-      inRing(lat, lng, outer) && !holes.some((hole) => inRing(lat, lng, hole))
-  );
+export function isInsidePolygon([lat, lng]: [number, number], [outer, ...holes]: number[][][]): boolean {
+  return Boolean(outer && inRing(lat, lng, outer) && !holes.some((hole) => inRing(lat, lng, hole)));
+}
+
+export function isMakassarLocation(coords: [number, number]): boolean {
+  return boundary.some((polygon) => isInsidePolygon(coords, polygon));
 }

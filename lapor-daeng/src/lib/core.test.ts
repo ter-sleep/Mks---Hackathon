@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { FirebaseError } from "firebase/app";
+import type { Feature, MultiPolygon } from "geojson";
 import { analysisSchema, uncertainAnalysis } from "@/lib/analysis";
 import { completionHistory, completionSummary } from "@/lib/completion";
-import { getDistrictBoundary } from "@/lib/districts";
+import { getDistrictBoundary, isWithinDistrict } from "@/lib/districts";
 import { isMakassarLocation } from "@/lib/makassar";
 import { MAX_PHOTO_BYTES } from "@/lib/photo";
 import { publicPointSchema, toPublicGrid } from "@/lib/publicPoints";
@@ -123,6 +124,28 @@ describe("peta warga", () => {
     expect(publicPointSchema.safeParse(point).success).toBe(true);
     expect(publicPointSchema.safeParse({ ...point, address: "Lokasi persis" }).success).toBe(false);
     expect(publicPointSchema.safeParse({ ...point, grid: [-514.231, 11942.321] }).success).toBe(false);
+  });
+
+  it("filters public grid centers across separate district polygons and excludes holes", () => {
+    const district: Feature<MultiPolygon> = {
+      type: "Feature",
+      properties: {},
+      geometry: {
+        type: "MultiPolygon",
+        coordinates: [
+          [
+            [[119.39, -5.16], [119.45, -5.16], [119.45, -5.12], [119.39, -5.12], [119.39, -5.16]],
+            [[119.41, -5.15], [119.43, -5.15], [119.43, -5.13], [119.41, -5.13], [119.41, -5.15]],
+          ],
+          [[[119.32, -5.03], [119.35, -5.03], [119.35, -5.01], [119.32, -5.01], [119.32, -5.03]]],
+        ],
+      },
+    };
+
+    expect(isWithinDistrict([-5.14, 119.4], district)).toBe(true);
+    expect(isWithinDistrict([-5.02, 119.33], district)).toBe(true);
+    expect(isWithinDistrict([-5.14, 119.42], district)).toBe(false);
+    expect(isWithinDistrict([-5.14, 119.46], district)).toBe(false);
   });
 
   it("accepts the public grid for an island location inside Makassar", () => {
