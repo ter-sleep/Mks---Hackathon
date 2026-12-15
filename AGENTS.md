@@ -2,14 +2,14 @@
 Produk: alat triase laporan sampah dan drainase untuk petugas (pelengkap Lontara+, bukan aplikasi aduan baru). Spesifikasi: docs/PRD.md.
 
 ## Stack
-Vite, React, TypeScript strict, Tailwind, Firebase (Auth, Firestore, Hosting), Firebase AI Logic (Gemini), Leaflet.
+Aplikasi di root repositori memakai Vite, React, TypeScript strict, Tailwind, Firebase (Auth, Firestore, Hosting, AI Logic), dan Leaflet + OpenStreetMap. Jangan membuat ulang proyek Next.js.
 
 ## Aturan wajib
 - UI berbahasa Indonesia, form warga mobile-first.
-- Gemini dipanggil lewat Firebase AI Logic dengan App Check; jangan taruh API key Gemini di kode atau env klien.
+- Firebase AI Logic di klien dilindungi App Check; jangan menaruh API key Gemini atau kredensial service account di klien. Jangan commit `.env*`, kecuali `.env.example`.
 - Keluaran AI berupa JSON tervalidasi (zod), boleh "uncertain", dan selalu bisa dikoreksi petugas.
 - AI tidak boleh menebak kedalaman air, koordinat, atau penyebab genangan.
 - Data demo diberi label SIMULASI. Jangan mengklaim integrasi dengan Lontara+.
-- Cek peran di server dan security rules; lokasi/identitas pelapor tidak publik.
+- Cek peran Firebase Auth dan Firestore Security Rules; lokasi/identitas pelapor tidak publik.
 - Logika skor dan penggabungan berupa fungsi murni dengan unit test.
-- Sebelum selesai: npm run lint, npm run build.
+- Sebelum selesai: npm run lint, npm test, npm run build.

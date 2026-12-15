@@ -6,10 +6,11 @@ import {
   TileLayer,
   useMapEvents,
 } from "react-leaflet";
-import { MAKASSAR_CENTER, MAKASSAR_ZOOM } from "@/data/mockIssues";
+import { MAKASSAR_ZOOM } from "@/data/mockIssues";
 
 interface MiniPickerMapProps {
-  coords: [number, number];
+  center: [number, number];
+  coords: [number, number] | null;
   onChangeCoords: (next: [number, number]) => void;
 }
 
@@ -25,7 +26,7 @@ const pinIcon = L.divIcon({
   iconAnchor: [0, 0],
 });
 
-function ClickAndDragMarker({ coords, onChangeCoords }: MiniPickerMapProps) {
+function ClickAndDragMarker({ coords, onChangeCoords }: Omit<MiniPickerMapProps, "center">) {
   const markerRef = useRef<L.Marker>(null);
 
   useMapEvents({
@@ -53,7 +54,7 @@ function ClickAndDragMarker({ coords, onChangeCoords }: MiniPickerMapProps) {
     [onChangeCoords]
   );
 
-  return (
+  return coords ? (
     <Marker
       draggable
       eventHandlers={eventHandlers}
@@ -61,14 +62,14 @@ function ClickAndDragMarker({ coords, onChangeCoords }: MiniPickerMapProps) {
       ref={markerRef}
       icon={pinIcon}
     />
-  );
+  ) : null;
 }
 
-export function MiniPickerMap({ coords, onChangeCoords }: MiniPickerMapProps) {
+export function MiniPickerMap({ center, coords, onChangeCoords }: MiniPickerMapProps) {
   return (
     <div className="h-[300px] w-full overflow-hidden rounded-xl border-2 border-[#0B3A5B] bg-[#DCEAE5]">
       <MapContainer
-        center={coords || MAKASSAR_CENTER}
+        center={center}
         zoom={MAKASSAR_ZOOM + 1}
         className="h-full w-full"
         scrollWheelZoom

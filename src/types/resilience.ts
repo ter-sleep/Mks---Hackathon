@@ -29,7 +29,6 @@ export interface ComponentReasons {
 export interface AIAnalysis {
   category: IssueCategory;
   visualFinding: string;
-  confidence: number; // 0 to 1
   isUncertain: boolean;
   correctedByOfficer?: boolean;
 }
@@ -39,16 +38,20 @@ export interface MergedReport {
   ticketNumber: string;
   reporterAlias: string;
   submittedAt: string;
+  submittedAtIso?: string;
   description: string;
-  photoUrl: string;
+  photoUrl?: string;
   photoCaption: string;
   aiAnalysis: AIAnalysis;
+  coords?: [number, number];
 }
 
 export interface StatusHistoryItem {
   id: string;
   status: IssueStatus;
   timestamp: string;
+  timestampIso?: string;
+  reportCount?: number;
   actor: string;
   note: string;
 }
@@ -60,6 +63,8 @@ export interface IssuePoint {
   address: string;
   /** Koordinat publik yang sedikit dikaburkan (~50-100m radius klaster) demi privasi pelapor */
   publicCoords: [number, number];
+  /** Koordinat klaster untuk simulasi; tidak disimpan dalam dokumen publik. */
+  triageCoords?: [number, number];
   category: IssueCategory;
   status: IssueStatus;
   isRecurring: boolean;
@@ -70,7 +75,10 @@ export interface IssuePoint {
   officerNotes: string;
   statusHistory: StatusHistoryItem[];
   daysOpen: number;
+  openedAt?: string;
+  closedAt?: string;
   verifiedByOfficer: boolean;
+  simulation?: boolean;
 }
 
 export interface NewReportInput {
@@ -81,4 +89,5 @@ export interface NewReportInput {
   address: string;
   district: string;
   category: IssueCategory;
+  aiPrivacyConsent: boolean;
 }

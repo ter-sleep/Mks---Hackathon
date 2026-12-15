@@ -34,9 +34,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { useResilience } from "@/context/ResilienceContext";
+import { isFirebaseConfigured } from "@/lib/firebase";
 import {
   cn,
-  formatConfidenceLabel,
+  formatRecurrenceText,
   getComponentContribution,
   getPriorityMeta,
 } from "@/lib/utils";
@@ -83,11 +85,14 @@ export function PointDetailPanel({
   onCorrectAi,
 }: PointDetailPanelProps) {
   const { showToast } = useToast();
+  const { getPhoto, splitReport } = useResilience();
   const priority = getPriorityMeta(score);
 
   const [notesDraft, setNotesDraft] = useState(point.officerNotes);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [isPhotoLoading, setIsPhotoLoading] = useState(false);
 
   const [editingReport, setEditingReport] = useState<MergedReport | null>(null);
   const [editCategory, setEditCategory] = useState<IssueCategory>("Drainase");
@@ -97,6 +102,34 @@ export function PointDetailPanel({
     setNotesDraft(point.officerNotes);
     setActivePhotoIndex(0);
   }, [point.id, point.officerNotes]);
+
+  useEffect(() => {
+    const report = point.reports[activePhotoIndex];
+    if (!galleryOpen || !report || report.photoUrl || photoUrls[report.id]) return;
+
+    let active = true;
+    setIsPhotoLoading(true);
+    void getPhoto(report.id)
+      .then((url) => {
+        if (active) setPhotoUrls((previous) => ({ ...previous, [report.id]: url }));
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          showToast({
+            title: "Foto tidak dapat dimuat",
+            description: reason instanceof Error ? reason.message : String(reason),
+            variant: "warning",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setIsPhotoLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activePhotoIndex, galleryOpen, getPhoto, photoUrls, point.reports, showToast]);
 
   const breakdownRows = [
     {
@@ -115,7 +148,7 @@ export function PointDetailPanel({
     },
     {
       key: "recurring",
-      label: "Kambuh",
+      label: "Muncul kembali",
       weight: weights.recurring,
       value: point.components.recurring,
       reason: point.componentReasons.recurring,
@@ -142,42 +175,76 @@ export function PointDetailPanel({
     setEditFinding(report.aiAnalysis.visualFinding);
   };
 
-  const handleSubmitAiCorrection = () => {
+  const handleSubmitAiCorrection = async () => {
     if (!editingReport) return;
-    onCorrectAi(point.id, editingReport.id, editCategory, editFinding.trim());
-    setEditingReport(null);
-    showToast({
-      title: "Hasil AI dikoreksi petugas",
-      description: `Kategori & temuan visual untuk ${editingReport.ticketNumber} diperbarui.`,
-      variant: "success",
-    });
+    try {
+      await onCorrectAi(point.id, editingReport.id, editCategory, editFinding.trim());
+      setEditingReport(null);
+      showToast({
+        title: "Hasil AI dikoreksi petugas",
+        description: `Kategori & temuan visual untuk ${editingReport.ticketNumber} diperbarui.`,
+        variant: "success",
+      });
+    } catch (reason) {
+      showToast({
+        title: "Koreksi belum tersimpan",
+        description: reason instanceof Error ? reason.message : String(reason),
+        variant: "warning",
+      });
+    }
   };
 
-  const handleVerifyClick = () => {
-    onVerify(point.id);
-    showToast({
-      title: `${point.name} diverifikasi`,
-      description: "Status & riwayat petugas telah diperbarui (Data SIMULASI).",
-      variant: "success",
-    });
+  const handleVerifyClick = async () => {
+    try {
+      await onVerify(point.id);
+      showToast({
+        title: `${point.name} diverifikasi`,
+        description: "Status & riwayat petugas telah diperbarui.",
+        variant: "success",
+      });
+    } catch (reason) {
+      showToast({
+        title: "Verifikasi belum tersimpan",
+        description: reason instanceof Error ? reason.message : String(reason),
+        variant: "warning",
+      });
+    }
   };
 
-  const handleStatusSelect = (next: IssueStatus) => {
-    onChangeStatus(point.id, next);
-    showToast({
-      title: `Status diubah ke "${next}"`,
-      description: `Titik ${point.name} diperbarui di tabel dan peta.`,
-      variant: "info",
-    });
+  const handleStatusSelect = async (next: IssueStatus) => {
+    try {
+      await onChangeStatus(point.id, next);
+      showToast({
+        title: `Status diubah ke "${next}"`,
+        description: next === "Selesai"
+          ? `Titik ${point.name} dipindahkan ke Arsip selesai dan dicatat dalam rekap penanganan.`
+          : `Titik ${point.name} diperbarui di tabel dan peta.`,
+        variant: "info",
+      });
+    } catch (reason) {
+      showToast({
+        title: "Status belum tersimpan",
+        description: reason instanceof Error ? reason.message : String(reason),
+        variant: "warning",
+      });
+    }
   };
 
-  const handleSaveNotesClick = () => {
-    onSaveNotes(point.id, notesDraft);
-    showToast({
-      title: "Catatan petugas disimpan",
-      description: `Catatan lapangan untuk ${point.name} berhasil disimpan.`,
-      variant: "success",
-    });
+  const handleSaveNotesClick = async () => {
+    try {
+      await onSaveNotes(point.id, notesDraft);
+      showToast({
+        title: "Catatan petugas disimpan",
+        description: `Catatan lapangan untuk ${point.name} berhasil disimpan.`,
+        variant: "success",
+      });
+    } catch (reason) {
+      showToast({
+        title: "Catatan belum tersimpan",
+        description: reason instanceof Error ? reason.message : String(reason),
+        variant: "warning",
+      });
+    }
   };
 
   const PriorityIcon =
@@ -193,7 +260,9 @@ export function PointDetailPanel({
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="simulasi">Data SIMULASI</Badge>
+              <Badge variant={isFirebaseConfigured() ? "teal" : "simulasi"}>
+                {isFirebaseConfigured() ? "Data Warga" : "Data SIMULASI"}
+              </Badge>
               <Badge variant="default">{point.category}</Badge>
               <Badge variant={STATUS_BADGE_MAP[point.status]}>
                 Status: {point.status}
@@ -201,7 +270,7 @@ export function PointDetailPanel({
               {point.isRecurring && (
                 <Badge variant="high">
                   <RotateCcw className="h-3 w-3" />
-                  Kambuh
+                  Muncul kembali
                 </Badge>
               )}
               {point.verifiedByOfficer && (
@@ -325,7 +394,7 @@ export function PointDetailPanel({
                         style={{ width: `${pctOfComponent}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-[#5B6B7B]">{row.reason}</p>
+                    <p className="text-[11px] text-[#5B6B7B]">{formatRecurrenceText(row.reason)}</p>
                   </div>
                 );
               })}
@@ -344,6 +413,7 @@ export function PointDetailPanel({
             <Textarea
               id={`notes-${point.id}`}
               rows={3}
+              className="resize-none"
               value={notesDraft}
               onChange={(e) => setNotesDraft(e.target.value)}
               placeholder="Tulis arahan lapangan, kebutuhan armada, atau hasil pengecekan..."
@@ -361,11 +431,12 @@ export function PointDetailPanel({
             </div>
 
             <div className="mt-4 border-t border-[#0B3A5B]/15 pt-3.5">
-              <h4 className="mb-2.5 flex items-center gap-1.5 text-sm font-bold text-[#0B3A5B]">
+              <h4 id="status-history-title" className="mb-2.5 flex items-center gap-1.5 text-sm font-bold text-[#0B3A5B]">
                 <Clock className="h-4 w-4 text-[#1A8A7E]" />
                 Riwayat Status
               </h4>
-              <ol className="relative ml-2 space-y-3 border-l-2 border-[#DCEAE5] pl-4">
+              <div role="region" aria-labelledby="status-history-title" tabIndex={0} className="h-32 overflow-y-auto pr-2">
+                <ol className="relative ml-2 space-y-3 border-l-2 border-[#DCEAE5] pl-4">
                 {point.statusHistory.map((item) => (
                   <li key={item.id} className="relative text-xs">
                     <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#1A8A7E] ring-1 ring-[#0B3A5B]/30" />
@@ -381,29 +452,35 @@ export function PointDetailPanel({
                       <span className="font-medium text-[#0B3A5B]">
                         {item.actor}:
                       </span>{" "}
-                      {item.note}
+                      {item.actor === "Sistem Triase" ? formatRecurrenceText(item.note) : item.note}
                     </p>
                   </li>
                 ))}
-              </ol>
+                </ol>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Kolom Kanan: Galeri foto + Daftar laporan digabung + Analisis AI */}
-        <div className="space-y-4 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           {/* Galeri Foto */}
           <div className="rounded-2xl border border-[#0B3A5B]/20 bg-[#EEF3F6]/60 p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h4 className="flex items-center gap-1.5 text-sm font-bold text-[#0B3A5B]">
+              <h4 id="report-gallery-title" className="flex items-center gap-1.5 text-sm font-bold text-[#0B3A5B]">
                 <Camera className="h-4 w-4 text-[#1A8A7E]" />
                 Galeri Foto Laporan ({point.reports.length})
               </h4>
               <span className="text-[11px] text-[#5B6B7B]">
-                Identitas pelapor disamarkan
+                Data pelapor hanya untuk petugas
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div
+              role="region"
+              aria-labelledby="report-gallery-title"
+              tabIndex={0}
+              className="grid h-44 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto p-1 sm:grid-cols-3"
+            >
               {point.reports.map((rep, idx) => (
                 <button
                   key={rep.id}
@@ -415,11 +492,17 @@ export function PointDetailPanel({
                   className="group overflow-hidden rounded-xl border border-[#0B3A5B]/25 bg-white text-left transition-all hover:border-[#1A8A7E] hover:shadow-sm"
                 >
                   <div className="relative h-24 w-full overflow-hidden bg-[#DCEAE5]">
-                    <img
-                      src={rep.photoUrl}
-                      alt={rep.photoCaption}
-                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                    />
+                    {rep.photoUrl ? (
+                      <img
+                        src={rep.photoUrl}
+                        alt={rep.photoCaption}
+                        className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                      />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-xs text-[#5B6B7B]">
+                        Foto laporan
+                      </span>
+                    )}
                   </div>
                   <div className="p-2">
                     <p className="text-xs font-bold text-[#0B3A5B]">
@@ -437,7 +520,7 @@ export function PointDetailPanel({
           {/* Daftar laporan yang digabung & hasil Analisis AI per laporan */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-[#0B3A5B]">
+              <h4 id="merged-reports-title" className="text-sm font-bold text-[#0B3A5B]">
                 Daftar Laporan yang Digabung & Hasil Analisis AI
               </h4>
               <span className="text-[11px] italic text-[#5B6B7B]">
@@ -445,10 +528,11 @@ export function PointDetailPanel({
               </span>
             </div>
 
+            <div role="region" aria-labelledby="merged-reports-title" tabIndex={0} className="h-72 space-y-3 overflow-y-auto p-1">
             {point.reports.map((rep) => (
               <div
                 key={rep.id}
-                className="rounded-2xl border border-[#0B3A5B]/25 bg-white p-3.5 shadow-2xs"
+                className="rounded-2xl border border-[#0B3A5B]/25 bg-white p-3.5 wrap-anywhere shadow-2xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0B3A5B]/10 pb-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -464,10 +548,33 @@ export function PointDetailPanel({
 
                 <p className="mt-2 text-sm text-[#0B3A5B]">{rep.description}</p>
 
+                {!isFirebaseConfigured() && point.reports.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => {
+                      if (!window.confirm(`Pisahkan ${rep.ticketNumber} ke titik simulasi baru?`)) return;
+                      void splitReport(point.id, rep.id).then(() => {
+                        showToast({ title: "Laporan simulasi dipisahkan", variant: "success" });
+                      }).catch((reason: unknown) => {
+                        showToast({
+                          title: "Laporan belum dipisahkan",
+                          description: reason instanceof Error ? reason.message : String(reason),
+                          variant: "warning",
+                        });
+                      });
+                    }}
+                  >
+                    Pisahkan laporan simulasi
+                  </Button>
+                )}
+
                 {/* Kotak hasil Analisis AI per laporan */}
                 <div className="mt-3 rounded-xl border border-[#0B3A5B]/15 bg-[#EEF3F6] p-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 font-bold text-[#0B3A5B]">
+                    <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#0B3A5B]">
                       <Sparkles className="h-3.5 w-3.5 text-[#1A8A7E]" />
                       <span>Analisis AI</span>
                       <Badge variant="default">{rep.aiAnalysis.category}</Badge>
@@ -498,15 +605,10 @@ export function PointDetailPanel({
                     <span className="font-semibold">Temuan visual: </span>
                     {rep.aiAnalysis.visualFinding}
                   </p>
-                  <p className="mt-0.5 text-[#5B6B7B]">
-                    Tingkat keyakinan:{" "}
-                    <span className="font-semibold text-[#0B3A5B]">
-                      {formatConfidenceLabel(rep.aiAnalysis.confidence)}
-                    </span>
-                  </p>
                 </div>
               </div>
             ))}
+            </div>
           </div>
         </div>
       </CardContent>
@@ -525,11 +627,21 @@ export function PointDetailPanel({
           {point.reports[activePhotoIndex] && (
             <div className="space-y-3">
               <div className="overflow-hidden rounded-xl border-2 border-[#0B3A5B] bg-[#EEF3F6]">
-                <img
-                  src={point.reports[activePhotoIndex].photoUrl}
-                  alt={point.reports[activePhotoIndex].photoCaption}
-                  className="max-h-[360px] w-full object-contain"
-                />
+            {point.reports[activePhotoIndex].photoUrl ||
+            photoUrls[point.reports[activePhotoIndex].id] ? (
+              <img
+                src={
+                  point.reports[activePhotoIndex].photoUrl ??
+                  photoUrls[point.reports[activePhotoIndex].id]
+                }
+                alt={point.reports[activePhotoIndex].photoCaption}
+                className="max-h-[360px] w-full object-contain"
+              />
+            ) : (
+              <p className="p-8 text-center text-sm text-[#5B6B7B]" role="status">
+                {isPhotoLoading ? "Memuat foto…" : "Foto belum tersedia."}
+              </p>
+            )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div>

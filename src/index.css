@@ -19,6 +19,26 @@
   }
 }
 
+.report-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 85% 12%, #f9eedb 0, transparent 38%),
+    radial-gradient(ellipse at 8% 35%, #dcefeb 0, transparent 44%),
+    #f6f9fb;
+}
+
+.report-background svg {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: min(42vh, 360px);
+  opacity: 0.55;
+}
+
 /* Custom Leaflet container styling matching public service theme */
 .leaflet-container {
   background-color: #dceae5;

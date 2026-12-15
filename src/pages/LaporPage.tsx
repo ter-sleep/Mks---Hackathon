@@ -2,11 +2,11 @@ import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
-  Camera,
   CheckCircle2,
   Compass,
   Droplets,
   HelpCircle,
+  ImagePlus,
   Lock,
   MapPin,
   RefreshCw,
@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { MiniPickerMap } from "@/components/MiniPickerMap";
+import { ReportCamera } from "@/components/ReportCamera";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,95 +32,59 @@ import { useToast } from "@/components/ui/toast";
 import { SubmitReportResult, useResilience } from "@/context/ResilienceContext";
 import { MAKASSAR_CENTER } from "@/data/mockIssues";
 import { MOCK_PHOTOS } from "@/data/mockPhotos";
-import { cn, formatConfidenceLabel } from "@/lib/utils";
+import { analyzePhoto, uncertainAnalysis } from "@/lib/analysis";
+import { isFirebaseConfigured } from "@/lib/firebase";
+import { isMakassarLocation } from "@/lib/makassar";
+import { compressPhoto } from "@/lib/photo";
+import { reportSubmissionError } from "@/lib/reportErrors";
+import { cn } from "@/lib/utils";
 import type { IssueCategory } from "@/types/resilience";
-
-function inferMakassarLocation(coords: [number, number]): {
-  address: string;
-  district: string;
-} {
-  const [lat, lng] = coords;
-  if (lat > -5.125 && lng > 119.47) {
-    return {
-      address: "Sekitar Jl. Perintis Kemerdekaan, Daya",
-      district: "Biringkanaya",
-    };
-  }
-  if (lng > 119.465 && lat <= -5.145) {
-    return {
-      address: "Sekitar Jl. Antang Raya",
-      district: "Manggala",
-    };
-  }
-  if (lat < -5.168 && lng < 119.44) {
-    return {
-      address: "Sekitar Jl. Sultan Alauddin",
-      district: "Tamalate",
-    };
-  }
-  if (lat < -5.158 && lng >= 119.44) {
-    return {
-      address: "Sekitar Jl. Hertasning / Rappocini",
-      district: "Rappocini",
-    };
-  }
-  if (lng < 119.42 && lat > -5.148) {
-    return {
-      address: "Sekitar Jl. Pasar Terong / Ujung Pandang",
-      district: "Makassar",
-    };
-  }
-  if (lng < 119.42 && lat <= -5.148) {
-    return {
-      address: "Sekitar Jl. Cendrawasih",
-      district: "Mariso",
-    };
-  }
-  return {
-    address: "Sekitar Jl. Pengayoman, Panakkukang",
-    district: "Panakkukang",
-  };
-}
 
 export function LaporPage() {
   const { submitCitizenReport } = useResilience();
+  const isDemoMode = !isFirebaseConfigured();
   const { showToast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const [photoUrl, setPhotoUrl] = useState<string>("");
   const [photoName, setPhotoName] = useState<string>("");
+  const [isPhotoProcessing, setIsPhotoProcessing] = useState(false);
   const [description, setDescription] = useState<string>("");
   const [coords, setCoords] = useState<[number, number] | null>(null);
   const [address, setAddress] = useState<string>("");
-  const [district, setDistrict] = useState<string>("");
   const [category, setCategory] = useState<IssueCategory | null>(null);
+  const [aiPrivacyConsent, setAiPrivacyConsent] = useState(false);
 
   const [formError, setFormError] = useState<string>("");
   const [isLocating, setIsLocating] = useState<boolean>(false);
   const [mapModalOpen, setMapModalOpen] = useState<boolean>(false);
-  const [draftCoords, setDraftCoords] =
-    useState<[number, number]>(MAKASSAR_CENTER);
+  const [draftCoords, setDraftCoords] = useState<[number, number] | null>(null);
+  const [locationMessage, setLocationMessage] = useState("");
 
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [submittedResult, setSubmittedResult] =
     useState<SubmitReportResult | null>(null);
 
+  const handlePhoto = async (file: File) => {
+    setIsPhotoProcessing(true);
+    try {
+      setPhotoUrl(await compressPhoto(file));
+      setPhotoName(file.name);
+      setFormError("");
+    } catch (reason) {
+      setFormError(
+        `${reason instanceof Error ? reason.message : "Foto tidak dapat diproses."}${photoUrl ? " Foto sebelumnya tetap dipilih." : ""}`
+      );
+    } finally {
+      setIsPhotoProcessing(false);
+    }
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setFormError("Mohon unggah berkas foto (JPG, PNG, atau WEBP).");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setPhotoUrl(reader.result);
-        setPhotoName(file.name);
-        setFormError("");
-      }
-    };
-    reader.readAsDataURL(file);
+    e.target.value = "";
+    void handlePhoto(file);
   };
 
   const handleSelectSamplePhoto = (
@@ -136,68 +101,72 @@ export function LaporPage() {
   };
 
   const applyLocation = (nextCoords: [number, number], sourceLabel: string) => {
-    const info = inferMakassarLocation(nextCoords);
     setCoords(nextCoords);
-    setAddress(info.address);
-    setDistrict(info.district);
+    setAddress(sourceLabel);
     setFormError("");
+    setLocationMessage("");
     showToast({
       title: "Lokasi dipilih",
-      description: `${info.address} (${info.district}) via ${sourceLabel}.`,
+      description: sourceLabel,
       variant: "info",
     });
+  };
+
+  const handleOpenMapModal = (message = "") => {
+    setDraftCoords(coords);
+    setLocationMessage(message);
+    setMapModalOpen(true);
   };
 
   const handleUseGps = () => {
     setIsLocating(true);
     setFormError("");
 
-    const fallbackSimulasiGps = () => {
-      // Simulasi titik di Jl. Pengayoman agar mudah diuji penggabungan klaster
-      const simCoords: [number, number] = [-5.1544, 119.4421];
-      setTimeout(() => {
-        setIsLocating(false);
-        applyLocation(simCoords, "GPS Simulasi Makassar");
-      }, 450);
+    const useManualLocation = (message: string) => {
+      setIsLocating(false);
+      handleOpenMapModal(message);
     };
 
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = Number(pos.coords.latitude.toFixed(5));
-          const lng = Number(pos.coords.longitude.toFixed(5));
-          // Jika perangkat berada di luar Makassar saat demo, gunakan simulasi area Makassar
-          const inMakassarBox =
-            lat > -5.25 && lat < -5.05 && lng > 119.35 && lng < 119.56;
-          setIsLocating(false);
-          if (inMakassarBox) {
-            applyLocation([lat, lng], "GPS Perangkat");
-          } else {
-            applyLocation([-5.1544, 119.4421], "GPS Simulasi Makassar");
-          }
-        },
-        () => {
-          fallbackSimulasiGps();
-        },
-        { timeout: 1500 }
-      );
-    } else {
-      fallbackSimulasiGps();
+    if (!navigator.geolocation) {
+      useManualLocation("GPS tidak tersedia. Pilih lokasi kejadian di peta.");
+      return;
     }
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords: { latitude, longitude } }) => {
+        const nextCoords: [number, number] = [latitude, longitude];
+        if (!isMakassarLocation(nextCoords)) {
+          useManualLocation("GPS berada di luar Kota Makassar. Pilih lokasi kejadian di peta.");
+          return;
+        }
+        setIsLocating(false);
+        applyLocation(nextCoords, "Titik GPS perangkat");
+      },
+      (error) => {
+        useManualLocation(
+          error.code === error.PERMISSION_DENIED
+            ? "Izin GPS ditolak. Pilih lokasi kejadian di peta."
+            : "GPS gagal menentukan lokasi. Pilih lokasi kejadian di peta."
+        );
+      },
+      { timeout: 8000, enableHighAccuracy: true }
+    );
   };
 
-  const handleOpenMapModal = () => {
-    setDraftCoords(coords ?? [-5.1542, 119.4418]);
-    setMapModalOpen(true);
-  };
+  const canConfirmMapLocation = draftCoords !== null && isMakassarLocation(draftCoords);
 
   const handleConfirmMapLocation = () => {
+    if (!draftCoords || !canConfirmMapLocation) return;
     setMapModalOpen(false);
-    applyLocation(draftCoords, "Pin Peta");
+    applyLocation(draftCoords, "Titik pilihan di peta");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPhotoProcessing) {
+      setFormError("Tunggu sampai foto selesai diproses.");
+      return;
+    }
     if (!photoUrl) {
       setFormError(
         "Foto kondisi lapangan wajib diunggah agar petugas dapat memverifikasi."
@@ -216,30 +185,47 @@ export function LaporPage() {
       );
       return;
     }
+    if (!isDemoMode && !aiPrivacyConsent) {
+      setFormError("Setujui pengiriman foto ke Gemini sebelum mengirim laporan.");
+      return;
+    }
 
     setFormError("");
     setIsAnalyzing(true);
 
-    window.setTimeout(() => {
-      const result = submitCitizenReport({
+    try {
+      const aiAnalysis = photoUrl.startsWith("data:image/svg+xml;")
+        ? uncertainAnalysis(category)
+        : await analyzePhoto(photoUrl, category);
+      const result = await submitCitizenReport({
         photoUrl,
         photoName,
         description,
         coords,
         address,
-        district,
+        district: "Belum ditentukan",
         category,
-      });
-      setIsAnalyzing(false);
+        aiPrivacyConsent,
+      }, aiAnalysis);
       setSubmittedResult(result);
       showToast({
         title: `Laporan ${result.ticketNumber} terkirim`,
         description: result.mergedWithExisting
-          ? `Digabung ke titik ${result.pointName} (Data SIMULASI).`
-          : `Masuk sebagai titik baru ${result.pointName} (Data SIMULASI).`,
+          ? `Digabung ke titik ${result.pointName}.`
+          : `Masuk sebagai titik baru ${result.pointName}.`,
         variant: "success",
       });
-    }, 1050);
+    } catch (reason) {
+      const message = reportSubmissionError(reason);
+      setFormError(message);
+      showToast({
+        title: "Laporan belum tersimpan",
+        description: message,
+        variant: "warning",
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   const handleReset = () => {
@@ -248,18 +234,21 @@ export function LaporPage() {
     setDescription("");
     setCoords(null);
     setAddress("");
-    setDistrict("");
+    setLocationMessage("");
     setCategory(null);
+    setAiPrivacyConsent(false);
     setFormError("");
     setSubmittedResult(null);
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center px-4 py-7 sm:py-10">
+    <main className="relative isolate mx-auto flex w-full max-w-4xl flex-1 flex-col items-center px-4 py-7 sm:py-10">
       {/* Header halaman */}
       <div className="mb-6 max-w-md text-center">
         <div className="mb-2 inline-flex items-center gap-2">
-          <Badge variant="simulasi">Data SIMULASI</Badge>
+          <Badge variant={isDemoMode ? "simulasi" : "teal"}>
+            {isDemoMode ? "Data SIMULASI" : "Data Warga"}
+          </Badge>
           <Badge variant="teal">Lapisan Triase Layanan Publik</Badge>
         </div>
         <h1 className="font-serif text-3xl font-extrabold tracking-tight text-[#0B3A5B] sm:text-4xl">
@@ -270,25 +259,25 @@ export function LaporPage() {
         </p>
       </div>
 
-      {/* Kartu bingkai ponsel maks ±420px */}
       <section
-        aria-label="Formulir Lapor Ponsel"
-        className="w-full max-w-[420px] rounded-[30px] border-[3px] border-[#0B3A5B] bg-white p-4 shadow-[0_14px_36px_rgba(11,58,91,0.12)] sm:p-5"
+        aria-label="Formulir laporan"
+        className="w-full max-w-3xl rounded-2xl border border-[#0B3A5B]/20 bg-white p-4 shadow-sm sm:p-6 md:p-7"
       >
-        {/* Top bar gaya ponsel */}
         <div className="mb-4 flex items-center justify-between border-b border-[#0B3A5B]/15 pb-3">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#1A8A7E]" />
             <h2 className="font-serif text-base font-bold text-[#0B3A5B]">
-              Lapor (ponsel)
+              Formulir laporan
             </h2>
           </div>
-          <Badge variant="simulasi">Data SIMULASI</Badge>
+          <Badge variant={isDemoMode ? "simulasi" : "teal"}>
+            {isDemoMode ? "Data SIMULASI" : "Data Warga"}
+          </Badge>
         </div>
 
         {/* Loading skeleton saat proses analisis AI */}
         {isAnalyzing ? (
-          <div className="space-y-4 py-4" aria-live="polite">
+          <div className="mx-auto max-w-xl space-y-4 py-4" aria-live="polite">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0B3A5B]">
               <Sparkles className="h-4 w-4 animate-spin text-[#1A8A7E]" />
               <span>Menyimpan tiket & menjalankan Analisis AI...</span>
@@ -299,18 +288,19 @@ export function LaporPage() {
           </div>
         ) : submittedResult ? (
           /* Layar sukses setelah kirim */
-          <div className="space-y-4" aria-live="polite">
+          <div className="mx-auto max-w-xl space-y-4" aria-live="polite">
             <div className="rounded-2xl border-2 border-[#1A8A7E] bg-[#E6F4F2] p-4 text-center">
               <CheckCircle2 className="mx-auto h-10 w-10 text-[#1A8A7E]" />
               <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-[#11635A]">
-                Nomor Tiket Simulasi
+                {isDemoMode ? "Nomor Tiket Simulasi" : "Nomor Tiket"}
               </p>
               <p className="mt-0.5 font-serif text-2xl font-extrabold text-[#0B3A5B]">
                 {submittedResult.ticketNumber}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[#0B3A5B]">
-                Terima kasih, laporan Anda akan digabungkan dengan laporan lain
-                di titik yang sama.
+                {isDemoMode
+                  ? "Laporan simulasi tersimpan sementara di perangkat ini."
+                  : "Laporan tersimpan dan menunggu pemeriksaan petugas."}
               </p>
               <p className="mt-2 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-medium text-[#0B3A5B]">
                 {submittedResult.mergedWithExisting
@@ -339,7 +329,7 @@ export function LaporPage() {
 
               <dl className="space-y-2 text-xs">
                 <div className="flex items-center justify-between border-b border-[#0B3A5B]/10 pb-1.5">
-                  <dt className="text-[#5B6B7B]">Kategori terdeteksi</dt>
+                  <dt className="text-[#5B6B7B]">Kategori</dt>
                   <dd className="font-bold text-[#0B3A5B]">
                     {submittedResult.aiAnalysis.category}
                   </dd>
@@ -348,14 +338,6 @@ export function LaporPage() {
                   <dt className="text-[#5B6B7B]">Temuan visual</dt>
                   <dd className="mt-0.5 font-medium text-[#0B3A5B]">
                     {submittedResult.aiAnalysis.visualFinding}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-[#5B6B7B]">Tingkat keyakinan</dt>
-                  <dd className="font-bold text-[#0B3A5B]">
-                    {formatConfidenceLabel(
-                      submittedResult.aiAnalysis.confidence
-                    )}
                   </dd>
                 </div>
               </dl>
@@ -367,7 +349,7 @@ export function LaporPage() {
 
             <div className="flex flex-col gap-2 pt-1">
               <Button asChild size="lg" className="w-full">
-                <Link to="/dashboard">Lihat di Dashboard Petugas</Link>
+                <Link to="/peta">Lihat Peta Warga</Link>
               </Button>
               <Button
                 type="button"
@@ -382,11 +364,11 @@ export function LaporPage() {
           </div>
         ) : (
           /* Formulir berurutan dalam kotak #EEF3F6 */
-          <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+          <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {formError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-[#C0392B]/50 bg-[#FDECEA] p-3 text-xs font-medium text-[#96281B]"
+                className="flex items-start gap-2 rounded-xl border border-[#C0392B]/50 bg-[#FDECEA] p-3 text-xs font-medium text-[#96281B] md:col-span-2"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{formError}</span>
@@ -394,10 +376,10 @@ export function LaporPage() {
             )}
 
             {/* 1. Unggah foto */}
-            <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
+            <div className="min-w-0 rounded-2xl bg-[#EEF3F6] p-3.5">
               <div className="mb-2 flex items-center justify-between">
                 <label className="text-xs font-bold uppercase tracking-wide text-[#0B3A5B]">
-                  1. Unggah Foto <span className="text-[#C0392B]">*</span>
+                  1. Foto Laporan <span className="text-[#C0392B]">*</span>
                 </label>
                 {photoName && (
                   <span className="max-w-[160px] truncate text-[11px] text-[#5B6B7B]">
@@ -407,13 +389,12 @@ export function LaporPage() {
               </div>
 
               <input
-                ref={fileInputRef}
+                ref={galleryInputRef}
                 type="file"
-                accept="image/*"
-                capture="environment"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleFileChange}
                 className="hidden"
-                aria-label="Pilih foto laporan"
+                aria-label="Input galeri"
               />
 
               {photoUrl ? (
@@ -426,13 +407,7 @@ export function LaporPage() {
                   <div className="absolute right-2 top-2 flex gap-1.5">
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="rounded-lg bg-[#0B3A5B]/90 px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0B3A5B]"
-                    >
-                      Ganti
-                    </button>
-                    <button
-                      type="button"
+                      disabled={isPhotoProcessing}
                       onClick={() => {
                         setPhotoUrl("");
                         setPhotoName("");
@@ -444,33 +419,34 @@ export function LaporPage() {
                     </button>
                   </div>
                 </div>
-              ) : (
-                <button
+              ) : null}
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <ReportCamera disabled={isPhotoProcessing} onPhoto={handlePhoto} />
+                <Button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#0B3A5B]/35 bg-white/80 px-4 py-6 text-center transition-colors hover:border-[#1A8A7E] hover:bg-white"
+                  variant="outline"
+                  disabled={isPhotoProcessing}
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="h-auto min-h-11 whitespace-normal px-2 py-2 text-xs"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#DCEAE5] text-[#0B3A5B]">
-                    <Camera className="h-6 w-6" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-[#0B3A5B]">
-                      Ketuk untuk ambil atau unggah foto
-                    </p>
-                    <p className="text-xs text-[#5B6B7B]">
-                      JPG/PNG dari kamera atau galeri ponsel
-                    </p>
-                  </div>
-                </button>
-              )}
+                  <ImagePlus className="h-4 w-4 shrink-0" />
+                  Pilih dari galeri
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-[#5B6B7B]" aria-live="polite">
+                {isPhotoProcessing
+                  ? "Memproses foto..."
+                  : "JPG, PNG, atau WEBP, maksimal 12 MB. Kamera memerlukan izin browser."}
+              </p>
 
               {/* Tombol cepat foto contoh untuk pengujian demo hackathon */}
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              {isDemoMode && <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-medium text-[#5B6B7B]">
                   Contoh cepat:
                 </span>
                 <button
                   type="button"
+                  disabled={isPhotoProcessing}
                   onClick={() =>
                     handleSelectSamplePhoto(
                       MOCK_PHOTOS.drainaseTersumbat,
@@ -484,6 +460,7 @@ export function LaporPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={isPhotoProcessing}
                   onClick={() =>
                     handleSelectSamplePhoto(
                       MOCK_PHOTOS.sampahMenumpuk,
@@ -497,6 +474,7 @@ export function LaporPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={isPhotoProcessing}
                   onClick={() =>
                     handleSelectSamplePhoto(
                       MOCK_PHOTOS.fotoKabur,
@@ -507,11 +485,11 @@ export function LaporPage() {
                 >
                   Foto minim cahaya
                 </button>
-              </div>
+              </div>}
             </div>
 
             {/* 2. Deskripsi singkat */}
-            <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
+            <div className="min-w-0 rounded-2xl bg-[#EEF3F6] p-3.5">
               <div className="mb-1.5 flex items-center justify-between">
                 <label
                   htmlFor="deskripsi-laporan"
@@ -535,7 +513,7 @@ export function LaporPage() {
             </div>
 
             {/* 3. Lokasi */}
-            <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
+            <div className="min-w-0 rounded-2xl bg-[#EEF3F6] p-3.5">
               <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#0B3A5B]">
                 3. Lokasi Kejadian <span className="text-[#C0392B]">*</span>
               </label>
@@ -546,7 +524,7 @@ export function LaporPage() {
                   size="sm"
                   onClick={handleUseGps}
                   disabled={isLocating}
-                  className="h-10 justify-center bg-white text-xs"
+                  className="h-auto min-h-10 justify-center whitespace-normal bg-white text-xs"
                 >
                   <Compass className="h-4 w-4 text-[#1A8A7E]" />
                   {isLocating ? "Mencari GPS..." : "Gunakan lokasi GPS saya"}
@@ -555,8 +533,9 @@ export function LaporPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={handleOpenMapModal}
-                  className="h-10 justify-center bg-white text-xs"
+                  onClick={() => handleOpenMapModal()}
+                  disabled={isLocating}
+                  className="h-auto min-h-10 justify-center whitespace-normal bg-white text-xs"
                 >
                   <MapPin className="h-4 w-4 text-[#C0392B]" />
                   Pilih di peta
@@ -569,7 +548,7 @@ export function LaporPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-[#0B3A5B]">{address}</p>
                     <p className="text-[#5B6B7B]">
-                      Kec. {district} • {coords[0].toFixed(5)},{" "}
+                      {coords[0].toFixed(5)},{" "}
                       {coords[1].toFixed(5)}
                     </p>
                   </div>
@@ -582,7 +561,7 @@ export function LaporPage() {
             </div>
 
             {/* 4. Kategori */}
-            <div className="rounded-2xl bg-[#EEF3F6] p-3.5">
+            <div className="min-w-0 rounded-2xl bg-[#EEF3F6] p-3.5">
               <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#0B3A5B]">
                 4. Kategori Masalah <span className="text-[#C0392B]">*</span>
               </label>
@@ -642,17 +621,36 @@ export function LaporPage() {
               </div>
             </div>
 
+            {!isDemoMode && (
+              <label className="flex items-start gap-2 rounded-xl border border-[#0B3A5B]/20 bg-white p-3 text-xs leading-relaxed text-[#5B6B7B] md:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={aiPrivacyConsent}
+                  onChange={(event) => setAiPrivacyConsent(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#1A8A7E]"
+                />
+                <span>
+                  Saya setuju foto dikirim ke Google Gemini untuk dianalisis.
+                  Jika proyek menggunakan kuota gratis, Google dapat memakai
+                  konten untuk meningkatkan layanan. Hindari wajah, pelat nomor,
+                  dan informasi pribadi.
+                </span>
+              </label>
+            )}
+
             {/* Tombol besar teal penuh lebar */}
-            <Button type="submit" size="lg" className="w-full text-base">
+            <Button type="submit" size="lg" disabled={isLocating || isPhotoProcessing} className="w-full text-base md:col-span-2">
               Kirim laporan
             </Button>
 
             {/* Catatan privasi kecil */}
-            <p className="flex items-start justify-center gap-1.5 pt-1 text-center text-[11px] leading-snug text-[#5B6B7B]">
+            <p className="flex items-start justify-center gap-1.5 pt-1 text-center text-[11px] leading-snug text-[#5B6B7B] md:col-span-2">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B3A5B]" />
               <span>
-                Identitas Anda hanya terlihat oleh petugas berwenang. Lokasi di
-                peta publik dikaburkan.
+                {isDemoMode
+                  ? "Mode simulasi tidak menyimpan laporan secara permanen."
+                  : "Foto dikirim ke Gemini untuk analisis awal. Peta Warga hanya menampilkan kategori dan lokasi perkiraan, bukan lokasi persis."}{" "}
+                Hindari memotret wajah, pelat nomor, dan informasi pribadi.
               </span>
             </p>
           </form>
@@ -665,25 +663,24 @@ export function LaporPage() {
           <DialogHeader>
             <DialogTitle>Pilih Lokasi di Peta Makassar</DialogTitle>
             <DialogDescription>
-              Geser pin merah atau ketuk titik mana saja di peta untuk menentukan
-              lokasi kejadian.
+              Ketuk lokasi kejadian di Kota Makassar atau geser pin merah.
             </DialogDescription>
           </DialogHeader>
 
-          <MiniPickerMap coords={draftCoords} onChangeCoords={setDraftCoords} />
+          {locationMessage && <p role="status" className="text-sm">{locationMessage}</p>}
+          <MiniPickerMap
+            center={coords ?? MAKASSAR_CENTER}
+            coords={draftCoords}
+            onChangeCoords={setDraftCoords}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#EEF3F6] px-3 py-2 text-xs">
-            <div>
-              <span className="font-semibold text-[#0B3A5B]">
-                Perkiraan area:{" "}
-              </span>
-              <span className="text-[#5B6B7B]">
-                {inferMakassarLocation(draftCoords).address} (Kec.{" "}
-                {inferMakassarLocation(draftCoords).district})
-              </span>
-            </div>
-            <span className="font-mono font-semibold text-[#0B3A5B]">
-              {draftCoords[0].toFixed(5)}, {draftCoords[1].toFixed(5)}
+            <span aria-live="polite">
+              {!draftCoords
+                ? "Belum ada pin yang dipilih."
+                : canConfirmMapLocation
+                  ? `${draftCoords[0].toFixed(5)}, ${draftCoords[1].toFixed(5)}`
+                  : "Titik berada di luar Kota Makassar."}
             </span>
           </div>
 
@@ -695,7 +692,7 @@ export function LaporPage() {
             >
               Batal
             </Button>
-            <Button type="button" onClick={handleConfirmMapLocation}>
+            <Button type="button" disabled={!canConfirmMapLocation} onClick={handleConfirmMapLocation}>
               Gunakan titik ini
             </Button>
           </DialogFooter>

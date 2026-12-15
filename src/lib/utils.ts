@@ -6,6 +6,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function formatRecurrenceText(text: string): string {
+  return text.replace(/\bkambuh\b/gi, (match) => {
+    if (match === match.toUpperCase()) return "MUNCUL KEMBALI";
+    if (match[0] === match[0].toUpperCase()) return "Muncul kembali";
+    return "muncul kembali";
+  });
+}
+
 export const DEFAULT_WEIGHTS: WeightConfig = {
   severity: 35,
   reporters: 25,
@@ -86,11 +94,4 @@ export function getPriorityMeta(score: number): PriorityMeta {
     borderClass: "border-[#1A8A7E]",
     badgeClass: "bg-[#E6F4F2] text-[#11635A] border-[#1A8A7E]/40",
   };
-}
-
-export function formatConfidenceLabel(confidence: number): string {
-  const pct = Math.round(confidence * 100);
-  if (pct >= 75) return `${pct}% (Tinggi)`;
-  if (pct >= 55) return `${pct}% (Sedang)`;
-  return `${pct}% (Rendah)`;
 }

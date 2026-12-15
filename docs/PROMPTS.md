@@ -1,4 +1,9 @@
 # Prompt berurutan (Antigravity / Copilot mode Agent)
+
+Aplikasi Vite/React berada di root repositori. Lihat
+[pembagian tugas Antigravity](ANTIGRAVITY-HANDOFF.md) dan
+[hasil pengujian](TESTING.md) sebelum memilih tugas berikutnya.
+
 Satu prompt, uji, commit, lalu lanjut.
 0. Baca AGENTS.md, docs/PRD.md, dan seluruh src. Jangan ubah kode. Laporkan selisih antara PRD dan kode, lalu rencanakan per prompt.
 1. Hapus confidence buatan. Tampilkan hanya kategori, temuan, dan status uncertain. Hapus lokasi GPS simulasi: jika GPS gagal atau di luar Makassar, minta warga memilih di peta.

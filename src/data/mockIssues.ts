@@ -12,19 +12,27 @@ export const MAKASSAR_DISTRICTS = [
   "Manggala",
   "Makassar",
   "Mariso",
+  "Bontoala",
+  "Kepulauan Sangkarrang",
+  "Mamajang",
+  "Tallo",
+  "Tamalanrea",
+  "Ujung Pandang",
+  "Ujung Tanah",
+  "Wajo",
 ] as const;
 
-export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
+const initialIssuePoints: IssuePoint[] = [
   {
     id: "titik-drainase-a",
-    name: "Drainase A",
+    name: "Saluran tersumbat sampah di Pengayoman",
     district: "Panakkukang",
-    address: "Area Jl. Pengayoman (sekitar titik klaster)",
+    address: "Sekitar Jl. Pengayoman, Kecamatan Panakkukang, Makassar (simulasi)",
     publicCoords: [-5.1542, 119.4418],
     category: "Drainase",
     status: "Diverifikasi",
     isRecurring: true,
-    reasonSummary: "4 pelapor, kambuh",
+    reasonSummary: "4 pelapor, muncul kembali",
     daysOpen: 4,
     verifiedByOfficer: true,
     components: {
@@ -37,7 +45,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Petugas mengonfirmasi sumbatan padat & air meluap ke bahu jalan",
       reporters: "4 laporan warga berbeda digabung dalam radius 80 m",
-      recurring: "Titik kambuh — pernah berstatus Selesai 3 minggu lalu",
+      recurring: "Titik muncul kembali — pernah berstatus Selesai 3 minggu lalu",
       age: "Terbuka selama 4 hari sejak laporan pertama klaster ini",
       publicFacility: "±180 m dari Puskesmas & koridor akses umum",
     },
@@ -56,7 +64,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         status: "Baru",
         timestamp: "09 Des 2026, 16:15 WITA",
         actor: "Sistem Triase",
-        note: "3 laporan susulan digabung; otomatis ditandai KAMBUH.",
+        note: "3 laporan susulan digabung; otomatis ditandai MUNCUL KEMBALI.",
       },
       {
         id: "h-a-3",
@@ -79,7 +87,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Saluran tampak tersumbat sampah plastik dan genangan keruh",
-          confidence: 0.91,
           isUncertain: false,
         },
       },
@@ -95,7 +102,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Terlihat genangan di tepi aspal di sekitar mulut got",
-          confidence: 0.84,
           isUncertain: false,
         },
       },
@@ -110,7 +116,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Objek kurang jelas karena pencahayaan minim",
-          confidence: 0.42,
           isUncertain: true,
         },
       },
@@ -126,7 +131,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Saluran tampak tersumbat sampah rumah tangga",
-          confidence: 0.89,
           isUncertain: false,
         },
       },
@@ -134,9 +138,9 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
   },
   {
     id: "titik-sampah-b",
-    name: "Sampah B",
+    name: "Sampah meluber dari kontainer di Sultan Alauddin",
     district: "Tamalate",
-    address: "Area Jl. Sultan Alauddin (sekitar titik klaster)",
+    address: "Sekitar Jl. Sultan Alauddin, Kecamatan Tamalate, Makassar (simulasi)",
     publicCoords: [-5.1765, 119.4335],
     category: "Sampah",
     status: "Baru",
@@ -154,7 +158,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Tumpukan meluber keluar bak kontainer berdasarkan foto warga",
       reporters: "2 pelapor berbeda dengan tingkat keparahan visual tinggi",
-      recurring: "Belum tercatat sebagai titik kambuh",
+      recurring: "Belum tercatat sebagai titik yang muncul kembali",
       age: "Laporan terbuka selama 3 hari tanpa perubahan status selesai",
       publicFacility: "Berdekatan langsung dengan area kampus & halte umum",
     },
@@ -181,7 +185,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Tumpukan kantong sampah meluber dari wadah penampungan",
-          confidence: 0.93,
           isUncertain: false,
         },
       },
@@ -197,7 +200,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Akumulasi sampah padat di tepi trotoar",
-          confidence: 0.87,
           isUncertain: false,
         },
       },
@@ -205,9 +207,9 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
   },
   {
     id: "titik-drainase-c",
-    name: "Drainase C",
+    name: "Genangan di sekitar penutup saluran Hertasning Barat",
     district: "Rappocini",
-    address: "Area Jl. Hertasning Barat (sekitar titik klaster)",
+    address: "Sekitar Jl. Hertasning Barat, Kecamatan Rappocini, Makassar (simulasi)",
     publicCoords: [-5.1641, 119.4492],
     category: "Drainase",
     status: "Baru",
@@ -225,7 +227,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Genangan ringan di tepi saluran, lalu lintas tetap lancar",
       reporters: "Baru 1 pelapor unik pada titik ini",
-      recurring: "Belum tercatat sebagai titik kambuh",
+      recurring: "Belum tercatat sebagai titik yang muncul kembali",
       age: "Laporan masuk 2 hari lalu",
       publicFacility: "±150 m dari sekolah dasar setempat",
     },
@@ -252,7 +254,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Genangan tipis di tepi jalan dekat penutup saluran",
-          confidence: 0.72,
           isUncertain: false,
         },
       },
@@ -260,14 +261,14 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
   },
   {
     id: "titik-sampah-terong",
-    name: "Sampah Pasar Terong",
+    name: "Sampah menumpuk di akses Pasar Terong",
     district: "Makassar",
-    address: "Area Jl. Pasar Terong (sekitar titik klaster)",
+    address: "Sekitar Jl. Pasar Terong, Kecamatan Makassar, Makassar (simulasi)",
     publicCoords: [-5.1348, 119.4235],
     category: "Sampah",
     status: "Ditangani",
     isRecurring: true,
-    reasonSummary: "5 pelapor, kambuh, dekat pasar",
+    reasonSummary: "5 pelapor, muncul kembali, dekat pasar",
     daysOpen: 2,
     verifiedByOfficer: true,
     components: {
@@ -280,7 +281,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Volume sampah organik dan plastik menutup separuh bahu jalan",
       reporters: "5 pelapor berbeda di area akses pasar",
-      recurring: "Titik kambuh berulang tiap pekan pasca-pengangkutan",
+      recurring: "Titik muncul kembali tiap pekan pasca-pengangkutan",
       age: "Terbuka 2 hari sebelum tim armada ditugaskan",
       publicFacility: "Berada langsung di zona Pasar Tradisional Terong",
     },
@@ -320,7 +321,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Tumpukan sampah campuran di sisi jalan raya",
-          confidence: 0.94,
           isUncertain: false,
         },
       },
@@ -328,14 +328,14 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
   },
   {
     id: "titik-drainase-antang",
-    name: "Drainase Antang Raya",
+    name: "Saluran tersumbat dan meluap di Antang Raya",
     district: "Manggala",
-    address: "Area Jl. Antang Raya (sekitar titik klaster)",
+    address: "Sekitar Jl. Antang Raya, Kecamatan Manggala, Makassar (simulasi)",
     publicCoords: [-5.1628, 119.4855],
     category: "Drainase",
     status: "Baru",
     isRecurring: true,
-    reasonSummary: "3 pelapor, kambuh, dekat puskesmas",
+    reasonSummary: "3 pelapor, muncul kembali, dekat puskesmas",
     daysOpen: 3,
     verifiedByOfficer: false,
     components: {
@@ -348,7 +348,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Aliran terhambat limbah plastik & lumpur di simpang jalan",
       reporters: "3 laporan warga berbeda dalam 24 jam terakhir",
-      recurring: "Titik kambuh — sudah 2 kali selesai dalam 2 bulan terakhir",
+      recurring: "Titik muncul kembali — sudah 2 kali selesai dalam 2 bulan terakhir",
       age: "Terbuka 3 hari",
       publicFacility: "±100 m dari akses Puskesmas Antang",
     },
@@ -359,7 +359,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         status: "Baru",
         timestamp: "09 Des 2026, 17:10 WITA",
         actor: "Sistem Triase",
-        note: "Ditandai kambuh otomatis dari riwayat klaster Manggala.",
+        note: "Ditandai muncul kembali secara otomatis dari riwayat klaster Manggala.",
       },
     ],
     reports: [
@@ -374,7 +374,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Saluran tampak tersumbat sampah dan air menggenang",
-          confidence: 0.86,
           isUncertain: false,
         },
       },
@@ -382,9 +381,9 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
   },
   {
     id: "titik-drainase-daya",
-    name: "Drainase Daya–Sudiang",
+    name: "Genangan pada jalur pejalan kaki Daya–Sudiang",
     district: "Biringkanaya",
-    address: "Area Jl. Perintis Kemerdekaan Km 14 (sekitar titik klaster)",
+    address: "Sekitar Jl. Perintis Kemerdekaan Km 14, Kecamatan Biringkanaya, Makassar (simulasi)",
     publicCoords: [-5.1112, 119.5015],
     category: "Drainase",
     status: "Diverifikasi",
@@ -402,7 +401,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Genangan di jalur pejalan kaki menuju gerbang sekolah",
       reporters: "2 pelapor warga setempat",
-      recurring: "Laporan baru, belum pernah kambuh",
+      recurring: "Laporan baru, belum pernah muncul kembali",
       age: "Terbuka 4 hari (ambang usia maksimal)",
       publicFacility: "Berada tepat di depan kompleks sekolah negeri",
     },
@@ -435,7 +434,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Genangan tampak menutupi akses tepi jalan",
-          confidence: 0.79,
           isUncertain: false,
         },
       },
@@ -443,9 +441,9 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
   },
   {
     id: "titik-sampah-pampang",
-    name: "Sampah Pampang",
+    name: "Sampah rumah tangga menumpuk di Pampang",
     district: "Panakkukang",
-    address: "Area Jl. Pampang Raya (sekitar titik klaster)",
+    address: "Sekitar Jl. Pampang Raya, Kecamatan Panakkukang, Makassar (simulasi)",
     publicCoords: [-5.1419, 119.4488],
     category: "Sampah",
     status: "Baru",
@@ -463,7 +461,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Tumpukan sampah rumah tangga belum terangkut",
       reporters: "3 laporan warga di RT sekitar",
-      recurring: "Bukan titik kambuh",
+      recurring: "Bukan titik yang muncul kembali",
       age: "Terbuka 4 hari sejak laporan pertama",
       publicFacility: "Berdekatan dengan Sekolah Dasar Pampang",
     },
@@ -489,7 +487,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Tumpukan sampah plastik di sudut jalan permukiman",
-          confidence: 0.88,
           isUncertain: false,
         },
       },
@@ -497,9 +494,9 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
   },
   {
     id: "titik-sampah-mariso",
-    name: "Sampah Taman Macan",
+    name: "Tempat sampah taman penuh di Mariso",
     district: "Mariso",
-    address: "Area Jl. Cendrawasih (sekitar titik klaster)",
+    address: "Sekitar Jl. Cendrawasih, Kecamatan Mariso, Makassar (simulasi)",
     publicCoords: [-5.1585, 119.4095],
     category: "Sampah",
     status: "Baru",
@@ -517,7 +514,7 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Tempat sampah taman penuh setelah akhir pekan",
       reporters: "2 pelapor pengunjung taman",
-      recurring: "Belum pernah berstatus kambuh",
+      recurring: "Belum pernah berstatus muncul kembali",
       age: "Terbuka 2 hari",
       publicFacility: "Berada di area ruang terbuka publik kota",
     },
@@ -543,7 +540,6 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Sampah",
           visualFinding: "Penumpukan sampah kemasan minuman di sekitar wadah",
-          confidence: 0.78,
           isUncertain: false,
         },
       },
@@ -551,9 +547,9 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
   },
   {
     id: "titik-drainase-toddopuli",
-    name: "Drainase Toddopuli",
+    name: "Sumbatan ranting pada drainase Toddopuli",
     district: "Panakkukang",
-    address: "Area Jl. Toddopuli Raya Timur (sekitar titik klaster)",
+    address: "Sekitar Jl. Toddopuli Raya Timur, Kecamatan Panakkukang, Makassar (simulasi)",
     publicCoords: [-5.1592, 119.4575],
     category: "Drainase",
     status: "Selesai",
@@ -571,11 +567,11 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
     componentReasons: {
       severity: "Sumbatan ringan sudah dibersihkan tim kelurahan",
       reporters: "1 pelapor warga",
-      recurring: "Belum kambuh",
+      recurring: "Belum muncul kembali",
       age: "Selesai dalam 1 hari kerja",
       publicFacility: "Kawasan permukiman warga",
     },
-    officerNotes: "Pembersihan selesai; dipantau 14 hari ke depan untuk deteksi kambuh.",
+    officerNotes: "Pembersihan selesai; dipantau 14 hari ke depan untuk mendeteksi jika masalah muncul kembali.",
     statusHistory: [
       {
         id: "h-td-1",
@@ -611,10 +607,28 @@ export const INITIAL_ISSUE_POINTS: IssuePoint[] = [
         aiAnalysis: {
           category: "Drainase",
           visualFinding: "Material padat menyumbat sebagian bukaan saluran",
-          confidence: 0.81,
           isUncertain: false,
         },
       },
     ],
   },
 ];
+
+const simulationOpenedAt: Record<string, string> = {
+  "titik-drainase-a": "2026-12-07T23:40:00Z",
+  "titik-sampah-b": "2026-12-09T02:20:00Z",
+  "titik-drainase-c": "2026-12-10T06:30:00Z",
+  "titik-sampah-terong": "2026-12-09T22:50:00Z",
+  "titik-drainase-antang": "2026-12-09T09:10:00Z",
+  "titik-drainase-daya": "2026-12-08T01:00:00Z",
+  "titik-sampah-pampang": "2026-12-08T07:40:00Z",
+  "titik-sampah-mariso": "2026-12-10T03:15:00Z",
+  "titik-drainase-toddopuli": "2026-12-07T01:30:00Z",
+};
+
+export const INITIAL_ISSUE_POINTS = initialIssuePoints.map((point) => ({
+  ...point,
+  openedAt: simulationOpenedAt[point.id],
+  closedAt: point.id === "titik-drainase-toddopuli" ? "2026-12-08T07:20:00Z" : undefined,
+  simulation: true,
+}));

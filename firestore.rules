@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function officer() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'officer';
+    }
+
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid
+        || officer();
+      allow list: if officer();
+      allow write: if false;
+    }
+
+    match /issues/{issueId} {
+      allow read: if officer();
+      allow create: if request.resource.data.keys().hasOnly([
+          'name', 'district', 'address', 'publicCoords', 'category', 'status',
+          'isRecurring', 'reasonSummary', 'components', 'componentReasons',
+          'reports', 'officerNotes', 'statusHistory', 'daysOpen',
+          'verifiedByOfficer', 'createdAt', 'simulation', 'sourceReportId'
+        ])
+        && request.resource.data.status == 'Baru'
+        && request.resource.data.isRecurring == false
+        && request.resource.data.verifiedByOfficer == false
+        && request.resource.data.reports.size() == 0
+        && request.resource.data.officerNotes == ''
+        && request.resource.data.statusHistory.size() == 0
+        && request.resource.data.simulation == false
+        && request.resource.data.publicCoords is list
+        && request.resource.data.publicCoords.size() == 2
+        && request.resource.data.publicCoords[0] > -5.25
+        && request.resource.data.publicCoords[0] < -5.00
+        && request.resource.data.publicCoords[1] > 119.26
+        && request.resource.data.publicCoords[1] < 119.56;
+      allow update, delete: if officer();
+    }
+
+    match /publicPoints/{issueId} {
+      function validNewPoint() {
+        let point = request.resource.data;
+        let issue = getAfter(/databases/$(database)/documents/issues/$(issueId)).data;
+        let report = getAfter(/databases/$(database)/documents/privateReports/$(issue.sourceReportId)).data;
+        return issueId.matches('[A-Za-z0-9]{20}')
+          && point.keys().hasOnly(['category', 'grid'])
+          && point.category in ['Sampah', 'Drainase', 'Lainnya']
+          && point.grid is list
+          && point.grid.size() == 2
+          && point.grid[0] is int && point.grid[0] >= -525 && point.grid[0] <= -500
+          && point.grid[1] is int && point.grid[1] >= 11926 && point.grid[1] <= 11956
+          && issue.createdAt == request.time
+          && issue.category == point.category
+          && report.issueId == issueId
+          && report.category == point.category
+          && report.coords[0] * 100 >= point.grid[0] - 0.50001
+          && report.coords[0] * 100 <= point.grid[0] + 0.50001
+          && report.coords[1] * 100 >= point.grid[1] - 0.50001
+          && report.coords[1] * 100 <= point.grid[1] + 0.50001;
+      }
+      allow read: if true;
+      allow create: if validNewPoint();
+      allow delete: if officer();
+      allow update: if false;
+    }
+
+    match /privateReports/{reportId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'issueId', 'ticketNumber', 'category', 'description',
+          'submittedAt', 'photoId', 'photoCaption', 'aiAnalysis',
+          'coords', 'address', 'district', 'simulation', 'aiPrivacyConsent'
+        ])
+        && request.resource.data.simulation == false
+        && request.resource.data.aiPrivacyConsent == true
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 200
+        && request.resource.data.coords is list
+        && request.resource.data.coords.size() == 2
+        && request.resource.data.aiAnalysis is map
+        && request.resource.data.aiAnalysis.keys().hasOnly([
+          'category', 'visualFinding', 'isUncertain'
+        ])
+        && request.resource.data.aiAnalysis.category in ['Sampah', 'Drainase', 'Lainnya']
+        && request.resource.data.aiAnalysis.visualFinding is string
+        && request.resource.data.aiAnalysis.visualFinding.size() <= 400
+        && request.resource.data.aiAnalysis.isUncertain is bool
+        && getAfter(/databases/$(database)/documents/issues/$(request.resource.data.issueId)).data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/reportPhotos/$(reportId)).data.reportId == reportId;
+      allow get, list: if officer();
+      allow update, delete: if officer();
+    }
+
+    match /reportPhotos/{reportId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'reportId', 'contentType', 'data', 'bytes'
+        ])
+        && request.resource.data.reportId == reportId
+        && request.resource.data.contentType == 'image/jpeg'
+        && request.resource.data.bytes is int
+        && request.resource.data.bytes > 0
+        && request.resource.data.bytes <= 665600
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 900000
+        && getAfter(/databases/$(database)/documents/privateReports/$(reportId)).data.photoId == reportId;
+      allow get, list: if officer();
+      allow update, delete: if officer();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

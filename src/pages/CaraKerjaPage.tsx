@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/context/AuthContext";
 
 const FIVE_STEPS = [
   {
@@ -62,9 +63,9 @@ const THREE_DIFFERENTIATORS = [
   },
   {
     number: "2",
-    title: "Tandai kambuh",
+    title: "Tandai muncul kembali",
     icon: RotateCcw,
-    body: "Titik yang dilaporkan lagi setelah berstatus selesai otomatis ditandai Kambuh sehingga pola masalah berulang lebih cepat terlihat untuk perbaikan permanen.",
+    body: "Titik yang dilaporkan lagi setelah berstatus selesai otomatis ditandai Muncul kembali sehingga pola masalah berulang lebih cepat terlihat untuk perbaikan permanen.",
   },
   {
     number: "3",
@@ -75,6 +76,7 @@ const THREE_DIFFERENTIATORS = [
 ];
 
 export function CaraKerjaPage() {
+  const { isOfficer } = useAuth();
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 sm:px-6">
       {/* Header */}
@@ -241,9 +243,9 @@ export function CaraKerjaPage() {
             <div className="rounded-xl bg-white p-3">
               <p className="font-semibold">• Lokasi publik dikaburkan</p>
               <p className="mt-0.5 text-xs text-[#5B6B7B]">
-                Titik yang ditampilkan pada peta umum digeneralisasi ke radius
-                area klaster sehingga alamat persis rumah pelapor tetap
-                terlindungi.
+                Dashboard warga hanya menampilkan kategori dan lokasi perkiraan
+                pada grid sekitar 1 km. Foto, alamat persis, dan catatan petugas
+                tidak ditampilkan.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 pt-2">
@@ -251,7 +253,9 @@ export function CaraKerjaPage() {
                 <Link to="/">Coba Halaman Lapor</Link>
               </Button>
               <Button asChild size="sm" variant="navy">
-                <Link to="/dashboard">Buka Dashboard Petugas</Link>
+                <Link to={isOfficer ? "/dashboard" : "/peta"}>
+                  {isOfficer ? "Buka Dashboard Petugas" : "Buka Dashboard"}
+                </Link>
               </Button>
             </div>
           </CardContent>
