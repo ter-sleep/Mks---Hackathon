@@ -56,7 +56,7 @@ export async function analyzePhoto(
           },
         }),
       },
-    }, { timeout: 10000 });
+    }, { timeout: 30000 });
 
     const result = await model.generateContent([
       "Periksa hanya bukti visual dalam foto ini.",
