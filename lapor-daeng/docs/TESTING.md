@@ -17,7 +17,10 @@ Hasil ini hanya memuat pemeriksaan yang benar-benar dijalankan. Pembuatan konfig
 | Pratinjau dan pemisahan simulasi | **Historis, browser lokal** | Pemisahan diuji pada pratinjau petugas yang lama. Setelah perubahan akses, `/pratinjau` dialihkan ke `/peta`; pengalihan baru belum diuji di browser. |
 | `npm run lint` | **Belum dijalankan** | ESLint belum tersedia di dependensi project. |
 | Firebase Emulator/Security Rules | **Terblokir, 14 Desember 2026** | `npm run test:rules` dicoba; unduhan emulator ditolak proxy jaringan (403). Tes batch empat dokumen tanpa login, privasi, batas foto, persetujuan, dan Rules lama belum dijalankan. |
-| Uji ponsel fisik dan Firebase Hosting | **Belum dijalankan** | Belum ada project/config Firebase tim atau deployment. |
+| Uji ponsel fisik dan Firebase Hosting | **Lulus untuk alur dasar — dilaporkan pemilik proyek, 15 Desember 2026** | Pengiriman foto relevan di HP, temuan AI, tiket, dan penelusuran laporan di dashboard petugas. Model HP dan browser tidak dicatat. |
+| Foto tidak relevan di Firebase Hosting | **Lulus — bukti tangkapan layar, 15 Desember 2026** | Request utama `generateContent` mendapat HTTP 200; Gemini mengenali tangkapan layar sebagai tidak relevan; hasil **Tidak pasti** dan tiket terbit. |
+| Kondisi gagal di Firebase Hosting | **Lulus — dilaporkan pemilik proyek, 15 Desember 2026** | Foto gelap ditandai **Tidak pasti**, lokasi bisa dipilih di peta ketika GPS ditolak, dan laporan tetap tersimpan sebagai **Tidak pasti** ketika request Gemini diblokir di browser uji. |
+| Akses publik di Firebase Hosting | **Lulus untuk pemeriksaan UI — dilaporkan pemilik proyek, 15 Desember 2026** | `/dashboard` terkunci tanpa login; Peta Warga hanya menampilkan lokasi perkiraan, tanpa foto, identitas, atau lokasi tepat pelapor. Ini bukan uji akses langsung ke Firestore. |
 | Arsip selesai dan rekap penanganan | **Belum dijalankan** | Cek perpindahan dari peta dan daftar aktif petugas, penyimpanan setelah refresh, pembukaan kembali dari arsip, dan rekap minggu/bulan/tahun dalam WITA. |
 | Filter batas kecamatan dan latar halaman laporan | **Belum dijalankan** | Periksa 15 kecamatan, zoom dan reset peta, serta tampilan desktop dan ponsel. Data batas sudah diperiksa mencakup 15 kecamatan dengan poligon tertutup. |
 | Pesan kegagalan pengiriman dan build | **Lulus, 14 Desember 2026** | 21 tes unit dan build berhasil; 4 tes Rules dilewati karena emulator tidak berjalan. Bukan bukti pengiriman ke Firebase nyata. |
@@ -27,12 +30,12 @@ Hasil ini hanya memuat pemeriksaan yang benar-benar dijalankan. Pembuatan konfig
 
 | ID | Kriteria | Status bukti saat ini | Yang masih harus diuji |
 |---|---|---|---|
-| F1 | Form, lokasi, kategori, penyimpanan, dashboard | **Sebagian — form simulasi saja** | Simpan laporan riil ke Firestore, baca ulang setelah refresh, dan lihat oleh petugas. |
-| F2 | Gemini JSON dan fallback uncertain | **Sebagian — fallback lokal saja** | Foto relevan/tidak relevan/gelap, respons JSON model, App Check, kegagalan API, dan laporan tetap tersimpan setelah kegagalan. |
+| F1 | Form, lokasi, kategori, penyimpanan, dashboard | **Sebagian — pengiriman di HP dan pengecekan dashboard dilaporkan lulus** | Verifikasi laporan tetap bisa dibaca setelah refresh. |
+| F2 | Gemini JSON dan fallback uncertain | **Lulus untuk skenario yang dijalankan di Hosting** | Foto tidak relevan didukung tangkapan layar; foto relevan, foto gelap, dan laporan tetap tersimpan saat Gemini diblokir dilaporkan lulus. |
 | F3 | Gabung berdasarkan jarak/waktu/kategori; petugas memisahkan | **Sebagian — simulasi saja** | Radius lokal bawaan 100 m dapat diubah di `src/lib/triage.ts`; pemisahan juga hanya lokal. Titik contoh lama hanya punya koordinat perkiraan. Penggabungan/pemisahan Firestore dan batas waktu belum ada. |
 | F4 | Kambuh sesudah titik selesai | **Belum untuk Firebase** | Tutup titik, kirim laporan baru, dan pastikan riwayat/flag kambuh persisten. |
 | F5 | Skor 0–100, rincian, bobot terkonfigurasi | **Sebagian** | Skor dan perhitungan hari diuji sebagai fungsi; uji tampilan dan tanggal buka/tutup dengan Firestore nyata. Dokumen lama tanpa tanggal tutup mempertahankan nilai sebelumnya. |
-| F6 | Dashboard/peta/verifikasi/perubahan status dari database | **Belum** | Firestore sungguhan, status daring/kosong/error, dan refresh lintas sesi petugas. |
-| F7 | Login petugas dan perlindungan data/halaman | **Sebagian** — redirect tanpa login diperiksa; Firebase belum dikonfigurasi | Uji akun tanpa role, akun petugas, serta Rules untuk baca/tulis privasi di Firebase Emulator/project. |
+| F6 | Dashboard/peta/verifikasi/perubahan status dari database | **Sebagian — laporan uji terlihat di dashboard petugas** | Uji perubahan dan persistensi status, keadaan kosong/error, dan refresh lintas sesi petugas. |
+| F7 | Login petugas dan perlindungan data/halaman | **Sebagian — akses dashboard tanpa login dan tampilan publik diperiksa di Hosting** | Uji akun yang sudah login tetapi tidak memiliki peran petugas, serta akses langsung ke Firestore untuk memverifikasi Rules. |
 
 **Jangan menandai F1–F7 lulus** sampai skenario kolom terakhir benar-benar dijalankan dan hasil beserta perangkat/project yang dipakai dicatat.
