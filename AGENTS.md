@@ -1,8 +1,8 @@
-# Makassar Resilience AI — aturan untuk agen AI
+# Lapor Daeng — aturan untuk agen AI
 Produk: alat triase laporan sampah dan drainase untuk petugas (pelengkap Lontara+, bukan aplikasi aduan baru). Spesifikasi: docs/PRD.md.
 
-## Aplikasi yang berjalan
-Aplikasi kanonis berada di `lapor-daeng/` dan memakai Vite, React, TypeScript, Tailwind, Firebase (Auth, Firestore, Firebase AI Logic), dan Leaflet + OpenStreetMap. Baca `lapor-daeng/AGENTS.md` sebelum mengubahnya; jangan membuat ulang proyek Next.js.
+## Stack
+Aplikasi di root repositori memakai Vite, React, TypeScript strict, Tailwind, Firebase (Auth, Firestore, Hosting, AI Logic), dan Leaflet + OpenStreetMap. Jangan membuat ulang proyek Next.js.
 
 ## Aturan wajib
 - UI berbahasa Indonesia, form warga mobile-first.
